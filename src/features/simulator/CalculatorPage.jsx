@@ -6,6 +6,26 @@ import './simulator.css'
 
 const formatMoney = (num) => new Intl.NumberFormat('ja-JP').format(num)
 
+// 3桁区切りで表示し、内部値は数字のみの文字列で扱う金額入力
+const MoneyInput = ({ value, onChange, placeholder }) => {
+  const display = value === '' || value === null || value === undefined
+    ? ''
+    : formatMoney(parseInt(String(value).replace(/[^0-9]/g, ''), 10) || 0)
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={display}
+      onChange={e => {
+        const half = e.target.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        const digits = half.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '')
+        onChange(digits)
+      }}
+    />
+  )
+}
+
 const SliderRuler = ({ min, max, tickStep, majorSteps }) => {
   const range = max - min;
   const numTicks = Math.floor(range / tickStep);
@@ -203,7 +223,7 @@ export default function CalculatorPage() {
               <label>額面年収（ボーナス含む）</label>
               <div className="input-with-slider">
                 <div className="input-with-unit">
-                  <input type="number" value={salaryStr} onChange={e => setSalaryStr(e.target.value)} />
+                  <MoneyInput value={salaryStr} onChange={setSalaryStr} />
                   <span>円</span>
                 </div>
                 <input 
@@ -227,7 +247,7 @@ export default function CalculatorPage() {
                 <label>事業収入（売上）</label>
                 <div className="input-with-slider">
                   <div className="input-with-unit">
-                    <input type="number" value={revenueStr} onChange={e => setRevenueStr(e.target.value)} />
+                    <MoneyInput value={revenueStr} onChange={setRevenueStr} />
                     <span>円</span>
                   </div>
                   <input 
@@ -248,7 +268,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>必要経費</label>
                 <div className="input-with-unit">
-                  <input type="number" value={expensesStr} onChange={e => setExpensesStr(e.target.value)} />
+                  <MoneyInput value={expensesStr} onChange={setExpensesStr} />
                   <span>円</span>
                 </div>
               </div>
@@ -295,7 +315,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>ふるさと納税（寄附済の金額）</label>
                 <div className="input-with-unit">
-                  <input type="number" placeholder="例: 50000" value={options.furusatoNozei} onChange={e => handleOptionChange('furusatoNozei', e.target.value)} />
+                  <MoneyInput placeholder="例: 50,000" value={options.furusatoNozei} onChange={v => handleOptionChange('furusatoNozei', v)} />
                   <span>円</span>
                 </div>
                 <p className="help-text">既に自治体へ寄附した金額を入力してください。</p>
@@ -303,7 +323,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>iDeCo・小規模企業共済（年間掛金）</label>
                 <div className="input-with-unit">
-                  <input type="number" placeholder="例: 276000" value={options.ideco} onChange={e => handleOptionChange('ideco', e.target.value)} />
+                  <MoneyInput placeholder="例: 276,000" value={options.ideco} onChange={v => handleOptionChange('ideco', v)} />
                   <span>円</span>
                 </div>
                 <p className="help-text">全額が所得控除となるため節税効果が大きいです。年間の合計掛金を入力してください。</p>
@@ -311,7 +331,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>生命保険料・地震保険料（控除額）</label>
                 <div className="input-with-unit">
-                  <input type="number" placeholder="例: 120000" value={options.lifeInsurance} onChange={e => handleOptionChange('lifeInsurance', e.target.value)} />
+                  <MoneyInput placeholder="例: 120,000" value={options.lifeInsurance} onChange={v => handleOptionChange('lifeInsurance', v)} />
                   <span>円</span>
                 </div>
                 <p className="help-text">所得税で最大12万円、住民税で最大7万円まで控除されます（※実際の支払額ではなく控除額を入力）。なお、火災保険料は対象外です。</p>
@@ -319,7 +339,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>医療費控除（対象額）</label>
                 <div className="input-with-unit">
-                  <input type="number" placeholder="例: 50000" value={options.medical} onChange={e => handleOptionChange('medical', e.target.value)} />
+                  <MoneyInput placeholder="例: 50,000" value={options.medical} onChange={v => handleOptionChange('medical', v)} />
                   <span>円</span>
                 </div>
                 <p className="help-text">年間10万円（または総所得の5%）を超えた分の医療費を入力してください。</p>
@@ -327,7 +347,7 @@ export default function CalculatorPage() {
               <div className="form-group">
                 <label>住宅ローン控除（税額控除額）</label>
                 <div className="input-with-unit">
-                  <input type="number" placeholder="例: 200000" value={options.housingLoan} onChange={e => handleOptionChange('housingLoan', e.target.value)} />
+                  <MoneyInput placeholder="例: 200,000" value={options.housingLoan} onChange={v => handleOptionChange('housingLoan', v)} />
                   <span>円</span>
                 </div>
                 <p className="help-text">年末残高に応じて税金から直接差し引かれる金額を入力してください。</p>
@@ -409,6 +429,7 @@ export default function CalculatorPage() {
                 <div className="breakdown-item"><span>国民年金</span><span>-{formatMoney(result.pension)} 円</span></div>
               </>
             )}
+            <div className="breakdown-item breakdown-subtotal"><span>社会保険料 合計</span><span>-{formatMoney(result.totalSocialIns)} 円</span></div>
             
             <div className="breakdown-category">税金</div>
             <div className="breakdown-item"><span>所得税</span><span>-{formatMoney(result.incomeTax)} 円</span></div>
@@ -416,6 +437,9 @@ export default function CalculatorPage() {
             {mode === 'freelance' && result.businessTax > 0 && (
               <div className="breakdown-item"><span>個人事業税</span><span>-{formatMoney(result.businessTax)} 円</span></div>
             )}
+            <div className="breakdown-item breakdown-subtotal"><span>税金 合計</span><span>-{formatMoney(result.totalTax)} 円</span></div>
+
+            <div className="breakdown-item breakdown-grand-total"><span>社会保険料＋税金 総合計</span><span>-{formatMoney(result.totalSocialIns + result.totalTax)} 円</span></div>
           </div>
           
           <details className="assumptions-accordion">

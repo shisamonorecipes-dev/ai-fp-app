@@ -493,3 +493,19 @@ input[type="number"] {
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
+
+/* 内訳の小計・総合計 */
+.breakdown-item.breakdown-subtotal {
+  font-weight: 600;
+  border-top: 1px dashed var(--border-color);
+  margin-top: 4px;
+  padding-top: 8px;
+}
+.breakdown-item.breakdown-grand-total {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #FFB74D;
+  border-top: 2px solid var(--border-color);
+  margin-top: 16px;
+  padding-top: 12px;
+}
