@@ -20,6 +20,13 @@ export default function BottomNav() {
         <span className="nav-icon">🧮</span>
         <span className="nav-label">手取り計算</span>
       </Link>
+      <Link 
+        to="/life-plan" 
+        className={`nav-item ${location.pathname === '/life-plan' ? 'active' : ''}`}
+      >
+        <span className="nav-icon">📈</span>
+        <span className="nav-label">ライフプラン</span>
+      </Link>
     </div>
   )
 }

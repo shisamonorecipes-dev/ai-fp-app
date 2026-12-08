@@ -1,0 +1,186 @@
+/* lifeplan.css
+   ライフプランニング表の専用スタイル。
+   他機能（家計簿・手取り計算）との干渉を避けるため、すべてのクラスに lp- 接頭辞を使用する。 */
+
+.lp-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  color: var(--text-primary);
+}
+
+.lp-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.lp-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.lp-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.lp-card {
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.lp-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.lp-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lp-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.lp-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.lp-badge-ok {
+  background: rgba(5, 213, 139, 0.14);
+  color: var(--primary-color);
+  border: 1px solid rgba(5, 213, 139, 0.35);
+}
+
+.lp-bridge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.lp-bridge-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.lp-bridge-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.lp-bridge-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.lp-bridge-label-row .lp-bridge-label {
+  margin-bottom: 0;
+}
+
+.lp-bridge-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 4px;
+}
+
+.lp-bridge-note {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.lp-bridge-sub {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: #4fc3f7;
+}
+
+.lp-bridge-empty {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  padding: 6px 0;
+}
+
+.lp-period-pills {
+  display: flex;
+  gap: 4px;
+}
+
+.lp-pill {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  background: transparent;
+  transition: all 0.15s;
+}
+
+.lp-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.lp-pill.active {
+  background: rgba(5, 213, 139, 0.16);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lp-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.lp-chip-count {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.lp-next-card {
+  border-style: dashed;
+  border-color: rgba(5, 213, 139, 0.4);
+}

@@ -1,0 +1,213 @@
+// educationGenerator.js
+// 子どもの生年と進路設定から、子どもごと・教育段階ごとの個別イベントを自動生成する。
+// 作成後は1件ずつ編集・削除でき、子ども削除時には childId でまとめて削除できる。
+
+export const EDUCATION_STAGES = [
+  {
+    key: 'kindergarten',
+    label: '幼稚園・保育園',
+    childStartAge: 3,
+    childEndAge: 5,
+    costs: {
+      public: 200000,
+      private: 350000,
+      none: 0,
+    },
+  },
+  {
+    key: 'elementary',
+    label: '小学校',
+    childStartAge: 6,
+    childEndAge: 11,
+    costs: {
+      public: 350000,
+      private: 1700000,
+      none: 0,
+    },
+  },
+  {
+    key: 'junior_high',
+    label: '中学校',
+    childStartAge: 12,
+    childEndAge: 14,
+    costs: {
+      public: 550000,
+      private: 1450000,
+      none: 0,
+    },
+  },
+  {
+    key: 'high_school',
+    label: '高校',
+    childStartAge: 15,
+    childEndAge: 17,
+    costs: {
+      public: 600000,
+      private: 1050000,
+      none: 0,
+    },
+  },
+  {
+    key: 'university',
+    label: '大学',
+    childStartAge: 18,
+    childEndAge: 21,
+    costs: {
+      public: 1100000,
+      private: 1500000, // 私立文系目安
+      private_sci: 1800000, // 私立理系目安
+      none: 0,
+    },
+  },
+]
+
+export const EDUCATION_COURSES = [
+  {
+    id: 'public',
+    label: '公立中心（大学は国公立）',
+    stageTypes: {
+      kindergarten: 'public',
+      elementary: 'public',
+      junior_high: 'public',
+      high_school: 'public',
+      university: 'public',
+    },
+  },
+  {
+    id: 'mixed',
+    label: '高校・大学から私立',
+    stageTypes: {
+      kindergarten: 'public',
+      elementary: 'public',
+      junior_high: 'public',
+      high_school: 'private',
+      university: 'private',
+    },
+  },
+  {
+    id: 'private',
+    label: 'すべて私立（大学は私立文系）',
+    stageTypes: {
+      kindergarten: 'private',
+      elementary: 'private',
+      junior_high: 'private',
+      high_school: 'private',
+      university: 'private',
+    },
+  },
+  {
+    id: 'private_sci',
+    label: '高校から私立・大学は私立理系',
+    stageTypes: {
+      kindergarten: 'public',
+      elementary: 'public',
+      junior_high: 'public',
+      high_school: 'private',
+      university: 'private_sci',
+    },
+  },
+]
+
+const STAGE_TYPE_LABEL = {
+  public: '公立',
+  private: '私立',
+  private_sci: '私立理系',
+  none: 'なし',
+}
+
+/**
+ * 1人の子どもに対して、教育費イベントと児童手当イベントを個別生成する
+ * @param {object} child { id, name, birthYear, course, customStageTypes? }
+ * @param {number} parentCurrentAge 親の現在年齢
+ * @param {number} baseYear 基準西暦（例: 2026）
+ * @param {boolean} includeAllowance 児童手当も自動生成するか
+ */
+export function generateChildEvents(child, parentCurrentAge, baseYear, includeAllowance = true) {
+  const courseObj =
+    EDUCATION_COURSES.find((c) => c.id === child.course) || EDUCATION_COURSES[0]
+  const stageTypes = child.customStageTypes || courseObj.stageTypes
+
+  // 親と子の年齢差（親が35歳・子が2024年生まれ・現在2026年なら、子は2歳なので差は33歳）
+  const childCurrentAge = baseYear - child.birthYear
+  const ageDiff = parentCurrentAge - childCurrentAge
+  const events = []
+
+  for (const stage of EDUCATION_STAGES) {
+    const typeKey = stageTypes[stage.key] || 'public'
+    const annualAmount = stage.costs[typeKey] ?? 0
+    if (annualAmount <= 0) continue
+
+    const rawStartParentAge = ageDiff + stage.childStartAge
+    const rawEndParentAge = ageDiff + stage.childEndAge
+
+    // すでに修了済みの段階はスキップ
+    if (rawEndParentAge < parentCurrentAge) continue
+
+    const startAge = Math.max(parentCurrentAge, rawStartParentAge)
+    const endAge = Math.min(100, rawEndParentAge)
+    if (startAge > endAge) continue
+
+    const typeLabel =
+      stage.key === 'university' && typeKey === 'public'
+        ? '国公立'
+        : STAGE_TYPE_LABEL[typeKey] || ''
+
+    events.push({
+      id: `edu_${child.id}_${stage.key}`,
+      categoryId: 'education',
+      name: `${child.name}：${stage.label}（${typeLabel}）`,
+      type: 'expense',
+      frequency: 'recurring',
+      startAge,
+      endAge,
+      amount: annualAmount,
+      inflationLinked: true,
+      childId: child.id,
+      stageKey: stage.key,
+      memo: `子ども${stage.childStartAge}〜${stage.childEndAge}歳の教育費目安`,
+    })
+  }
+
+  // 児童手当（0〜2歳：年18万円、3〜18歳：年12万円）
+  if (includeAllowance) {
+    const under3Start = Math.max(parentCurrentAge, ageDiff + 0)
+    const under3End = Math.min(100, ageDiff + 2)
+    if (under3End >= parentCurrentAge && under3Start <= under3End) {
+      events.push({
+        id: `allow_${child.id}_u3`,
+        categoryId: 'family',
+        name: `${child.name}：児童手当（0〜2歳）`,
+        type: 'income',
+        frequency: 'recurring',
+        startAge: under3Start,
+        endAge: under3End,
+        amount: 180000,
+        inflationLinked: false,
+        childId: child.id,
+        stageKey: 'allowance_u3',
+        memo: '月1.5万円 × 12か月',
+      })
+    }
+
+    const age3to18Start = Math.max(parentCurrentAge, ageDiff + 3)
+    const age3to18End = Math.min(100, ageDiff + 18)
+    if (age3to18End >= parentCurrentAge && age3to18Start <= age3to18End) {
+      events.push({
+        id: `allow_${child.id}_3to18`,
+        categoryId: 'family',
+        name: `${child.name}：児童手当（3〜18歳）`,
+        type: 'income',
+        frequency: 'recurring',
+        startAge: age3to18Start,
+        endAge: age3to18End,
+        amount: 120000,
+        inflationLinked: false,
+        childId: child.id,
+        stageKey: 'allowance_3to18',
+        memo: '月1万円 × 12か月',
+      })
+    }
+  }
+
+  return events
+}

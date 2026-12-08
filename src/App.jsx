@@ -4,6 +4,7 @@ import Header from './components/Header'
 import BottomNav from './components/BottomNav'
 import HouseholdPage from './features/household/HouseholdPage'
 import CalculatorPage from './features/simulator/CalculatorPage'
+import LifePlanPage from './features/lifeplan/LifePlanPage'
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Routes>
           <Route path="/" element={<HouseholdPage />} />
           <Route path="/simulator" element={<CalculatorPage />} />
+          <Route path="/life-plan" element={<LifePlanPage />} />
         </Routes>
       </div>
       <BottomNav />
