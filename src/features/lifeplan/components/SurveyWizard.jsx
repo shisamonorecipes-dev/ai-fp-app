@@ -351,31 +351,53 @@ export default function SurveyWizard({ onComplete, onCancel }) {
             <div className="lp-fp-bubble">
               <span className="lp-fp-avatar">🧑‍💼</span>
               <div>
-                <div className="lp-fp-title">質問 5：現在の貯蓄・金融資産は合計いくらですか？</div>
+                <div className="lp-fp-title">質問 5：現在の資産と、毎月の積立投資額を教えてください</div>
                 <p className="lp-fp-text">
-                  銀行の預貯金やNISA・投資信託などの合計額を入力してください（家計簿からは残高を自動取得できないため手入力となります）。
+                  現金・預貯金（利回り0%）と、投資資産（NISA・株など）に分けて入力すると、より現実的な運用シミュレーションになります。
                 </p>
               </div>
             </div>
             <div className="lp-field">
-              <label htmlFor="lp-assets">現在の貯蓄・金融資産の合計</label>
+              <label htmlFor="lp-cash-assets">現在の現金・預貯金（生活防衛資金など）</label>
               <LpMoneyInput
-                id="lp-assets"
-                value={answers.currentAssets}
-                onChange={(val) => updateAnswer({ currentAssets: val })}
-                placeholder="3,000,000"
+                id="lp-cash-assets"
+                value={answers.cashAssets}
+                onChange={(val) => updateAnswer({ cashAssets: val })}
+                placeholder="2,000,000"
+              />
+            </div>
+            <div className="lp-field">
+              <label htmlFor="lp-invest-assets">現在の投資資産（NISA・投資信託・株など）</label>
+              <LpMoneyInput
+                id="lp-invest-assets"
+                value={answers.investmentAssets}
+                onChange={(val) => updateAnswer({ investmentAssets: val })}
+                placeholder="1,000,000"
+              />
+            </div>
+            <div className="lp-field">
+              <label htmlFor="lp-monthly-invest">毎月の積立投資額（退職まで・任意）</label>
+              <LpMoneyInput
+                id="lp-monthly-invest"
+                value={answers.monthlyInvestment}
+                onChange={(val) => updateAnswer({ monthlyInvestment: val })}
+                placeholder="30,000"
+                unit="円 / 月"
               />
               <div className="lp-quick-chips">
-                {[0, 1000000, 3000000, 5000000, 10000000, 20000000].map((amt) => (
+                {[0, 10000, 30000, 50000, 100000].map((amt) => (
                   <button
                     key={amt}
                     type="button"
-                    className={`lp-chip-btn ${answers.currentAssets === amt ? 'active' : ''}`}
-                    onClick={() => updateAnswer({ currentAssets: amt })}
+                    className={`lp-chip-btn ${answers.monthlyInvestment === amt ? 'active' : ''}`}
+                    onClick={() => updateAnswer({ monthlyInvestment: amt })}
                   >
-                    {amt === 0 ? '0円' : `${amt / 10000}万円`}
+                    {amt === 0 ? '積立なし' : `月${amt / 10000}万円`}
                   </button>
                 ))}
+              </div>
+              <div className="lp-field-hint">
+                現在の金融資産合計：<strong>{formatYen((answers.cashAssets || 0) + (answers.investmentAssets || 0))} 円</strong>（積立 年間 {formatYen((answers.monthlyInvestment || 0) * 12)} 円）
               </div>
             </div>
           </>

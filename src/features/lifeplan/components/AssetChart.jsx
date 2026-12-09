@@ -1,6 +1,7 @@
 // AssetChart.jsx
 // 100歳までの資産残高推移（面グラフ・マイナス時は赤）と年次収支（棒グラフ）を重ねて表示する複合グラフ。
-// ツールチップでは家族の年齢やその年のライフイベントも詳細表示する。
+// - ツールチップは z-index 最前面＋凡例を上部に配置して、イベントが多い年でも文字が重ならない設計。
+// - 収入シナリオ（標準 100% / やや慎重 -15% / 厳しめ -30%）のワンクリック切替を搭載。
 
 import { useMemo, useState } from 'react'
 import {
@@ -16,6 +17,7 @@ import {
   Legend,
 } from 'recharts'
 import { CATEGORY_MAP } from '../utils/eventTemplates'
+import { INCOME_SCENARIOS } from '../utils/lifePlanCalculator'
 
 const formatYen = (num) => new Intl.NumberFormat('ja-JP').format(Math.round(num || 0))
 const formatMan = (num) => `${new Intl.NumberFormat('ja-JP').format(Math.round((num || 0) / 10000))}万`
@@ -26,6 +28,7 @@ function CustomChartTooltip({ active, payload }) {
   if (!row) return null
 
   const activeChildren = (row.childrenAges || []).filter((c) => c.age >= 0)
+  const hasInvestmentSplit = row.endInvestment > 0 || row.investmentContribution > 0
 
   return (
     <div className="lp-chart-tooltip">
@@ -44,11 +47,19 @@ function CustomChartTooltip({ active, payload }) {
       </div>
 
       <div className="lp-tooltip-row lp-tooltip-assets">
-        <span>年末の資産残高</span>
+        <span>年末の総資産</span>
         <strong className={row.endAssets < 0 ? 'lp-text-danger' : 'lp-text-primary'}>
           {formatYen(row.endAssets)} 円
         </strong>
       </div>
+
+      {hasInvestmentSplit && (
+        <div className="lp-tooltip-sub-split">
+          <span>現金 {formatMan(row.endCash)}</span>
+          <span>／</span>
+          <span>投資 {formatMan(row.endInvestment)}</span>
+        </div>
+      )}
 
       <div className="lp-tooltip-divider" />
 
@@ -69,7 +80,7 @@ function CustomChartTooltip({ active, payload }) {
       </div>
       {row.investmentReturn > 0 && (
         <div className="lp-tooltip-row">
-          <span style={{ color: '#AED581' }}>運用益</span>
+          <span style={{ color: '#AED581' }}>運用益（投資分）</span>
           <span>+{formatYen(row.investmentReturn)} 円</span>
         </div>
       )}
@@ -104,10 +115,14 @@ function CustomChartTooltip({ active, payload }) {
   )
 }
 
-export default function AssetChart({ base, rows }) {
+export default function AssetChart({
+  base,
+  rows,
+  incomeScenarioId = 'standard',
+  onChangeIncomeScenario,
+}) {
   const [showCashflowBars, setShowCashflowBars] = useState(true)
 
-  // 0円ラインで緑↔赤を切り替えるグラデーション位置
   const gradientOffset = useMemo(() => {
     if (!rows || rows.length === 0) return 1
     const values = rows.map((r) => r.endAssets)
@@ -121,12 +136,12 @@ export default function AssetChart({ base, rows }) {
   if (!rows || rows.length === 0) return null
 
   return (
-    <div className="lp-card">
+    <div className="lp-card lp-chart-card">
       <div className="lp-card-header">
         <div>
           <h3>📈 100歳までの資産推移＆年間収支グラフ</h3>
           <p className="lp-card-sub">
-            グラフにカーソルを合わせる（タップする）と、その年の収支・イベント・家族年齢が見られます
+            カーソルを合わせる（タップする）と、その年の収支・現金/投資内訳・イベントが見られます
           </p>
         </div>
         <div className="lp-period-pills">
@@ -147,11 +162,38 @@ export default function AssetChart({ base, rows }) {
         </div>
       </div>
 
+      {/* 収入ストレスチェック（ボラティリティ耐性確認） */}
+      {onChangeIncomeScenario && (
+        <div className="lp-scenario-bar">
+          <span className="lp-scenario-label">
+            🧪 収入シナリオ（下振れテスト）：
+          </span>
+          <div className="lp-period-pills">
+            {INCOME_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                className={`lp-pill ${
+                  incomeScenarioId === sc.id
+                    ? sc.id === 'standard'
+                      ? 'active'
+                      : 'lp-pill-warn'
+                    : ''
+                }`}
+                onClick={() => onChangeIncomeScenario(sc.id)}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="lp-chart-box lp-chart-box-lg">
-        <ResponsiveContainer width="100%" height={340}>
+        <ResponsiveContainer width="100%" height={350}>
           <ComposedChart
             data={rows}
-            margin={{ top: 16, right: showCashflowBars ? 12 : 16, left: 6, bottom: 8 }}
+            margin={{ top: 8, right: showCashflowBars ? 12 : 16, left: 6, bottom: 8 }}
           >
             <defs>
               <linearGradient id="lpAssetFillGrad" x1="0" y1="0" x2="0" y2="1">
@@ -192,19 +234,19 @@ export default function AssetChart({ base, rows }) {
               />
             )}
 
+            <Legend
+              verticalAlign="top"
+              align="right"
+              wrapperStyle={{ fontSize: '12px', paddingBottom: '12px', zIndex: 1 }}
+            />
+
             <RechartsTooltip
               content={<CustomChartTooltip />}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }}
               cursor={{ fill: 'rgba(255, 255, 255, 0.06)', stroke: 'rgba(255, 255, 255, 0.25)' }}
             />
 
-            <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
-
-            <ReferenceLine
-              yAxisId="assets"
-              y={0}
-              stroke="#FF5252"
-              strokeDasharray="4 4"
-            />
+            <ReferenceLine yAxisId="assets" y={0} stroke="#FF5252" strokeDasharray="4 4" />
 
             {base?.retirementAge && (
               <ReferenceLine
@@ -247,7 +289,7 @@ export default function AssetChart({ base, rows }) {
               yAxisId="assets"
               type="monotone"
               dataKey="endAssets"
-              name="年末資産残高"
+              name="年末総資産"
               stroke="url(#lpAssetStrokeGrad)"
               strokeWidth={2.5}
               fill="url(#lpAssetFillGrad)"
@@ -259,7 +301,7 @@ export default function AssetChart({ base, rows }) {
       </div>
 
       <p className="lp-note-text">
-        ※公的年金・退職金は概算の目安です。実際の受給見込額は「ねんきん定期便」等をご確認のうえ、下の詳細設定から調整できます。
+        ※投資資産のみに利回りがかかり、現金が不足する年は投資資産から自動取り崩しされます。年金・退職金は概算目安です。
       </p>
     </div>
   )

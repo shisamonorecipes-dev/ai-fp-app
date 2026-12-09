@@ -1,6 +1,5 @@
 // PlanTable.jsx
-// 1年ごとのキャッシュフロー・イベント・家族年齢・資産残高を表示するライフプラン年表。
-// 左端の「年・年齢」列を固定し、スマホでも横スクロールで見やすく確認できる。
+// 1年ごとのキャッシュフロー・イベント・家族年齢・資産残高（現金＋投資内訳）を表示するライフプラン年表。
 
 import { useMemo, useState } from 'react'
 import { CATEGORY_MAP } from '../utils/eventTemplates'
@@ -16,7 +15,10 @@ export default function PlanTable({ base, childrenList, rows }) {
   const [unit, setUnit] = useState('man') // 'man' | 'yen'
 
   const hasFamily = Boolean(base?.hasSpouse) || (Array.isArray(childrenList) && childrenList.length > 0)
-  const hasInvestment = Number(base?.investmentReturnRate) > 0
+  const hasInvestment = useMemo(
+    () => (rows || []).some((r) => r.endInvestment > 0 || r.investmentReturn > 0),
+    [rows]
+  )
 
   const fmt = unit === 'man' ? formatMan : formatYen
 
@@ -42,7 +44,7 @@ export default function PlanTable({ base, childrenList, rows }) {
         <div>
           <h3>📅 年次キャッシュフロー表（ライフプラン表）</h3>
           <p className="lp-card-sub">
-            横スクロールで収入・支出・年間収支・年末資産の推移を1年ごとに確認できます
+            横スクロールで収入・支出・年間収支・年末資産（現金／投資）を1年ごとに確認できます
           </p>
         </div>
 
@@ -93,7 +95,8 @@ export default function PlanTable({ base, childrenList, rows }) {
               <th className="lp-num-col">年間支出</th>
               <th className="lp-num-col">年間収支</th>
               {hasInvestment && <th className="lp-num-col">運用益</th>}
-              <th className="lp-num-col">年末資産残高</th>
+              {hasInvestment && <th className="lp-num-col">投資残高</th>}
+              <th className="lp-num-col">年末総資産</th>
             </tr>
           </thead>
           <tbody>
@@ -173,6 +176,9 @@ export default function PlanTable({ base, childrenList, rows }) {
                     <td className="lp-num-col lp-muted">
                       {row.investmentReturn > 0 ? `+${fmt(row.investmentReturn)}` : '—'}
                     </td>
+                  )}
+                  {hasInvestment && (
+                    <td className="lp-num-col lp-muted">{fmt(row.endInvestment)}</td>
                   )}
                   <td
                     className={`lp-num-col lp-col-assets ${

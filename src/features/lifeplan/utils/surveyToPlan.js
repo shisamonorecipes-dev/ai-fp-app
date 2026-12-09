@@ -16,7 +16,7 @@ export const DEFAULT_RETIREMENT_BONUS_BY_TYPE = {
 }
 
 /**
- * 初期のデフォルトプラン（空状態・デモ/テスト用にも使用可能）
+ * 初期のデフォルト回答
  */
 export function createEmptySurveyAnswers(bridgeData) {
   const sim = bridgeData?.simulator || {}
@@ -27,7 +27,10 @@ export function createEmptySurveyAnswers(bridgeData) {
     employmentType: sim.mode || 'employee',
     annualNetIncome: sim.estimatedAnnualTakeHome ?? 4500000,
     monthlyLivingCost: hh.monthlyExpenseAvg ?? 220000,
-    currentAssets: 3000000,
+    // 2口座モデル（現金・預貯金 ＋ 投資資産 ＋ 毎月積立投資額）
+    cashAssets: 2000000,
+    investmentAssets: 1000000,
+    monthlyInvestment: 30000,
     // 家族・配偶者
     marriageStatus: sim.hasSpouse ? 'married' : 'none', // 'married' | 'planned' | 'none'
     marriageAge: 38,
@@ -45,7 +48,7 @@ export function createEmptySurveyAnswers(bridgeData) {
     mortgageYears: 35,
     // 退職・運用
     retirementAge: 65,
-    investmentReturnRate: 0, // 0 / 1 / 3 / 5
+    investmentReturnRate: 3, // 0 / 1 / 3 / 5
   }
 }
 
@@ -69,6 +72,16 @@ export function buildPlanFromSurvey(answers) {
       ? Math.max(0, Number(answers.spouseAnnualNetIncome) || 0)
       : 0
 
+  const hasSplitInput =
+    answers.cashAssets !== undefined || answers.investmentAssets !== undefined
+  const cashAssets = hasSplitInput
+    ? Math.max(0, Number(answers.cashAssets) || 0)
+    : Math.max(0, Number(answers.currentAssets) || 0)
+  const investmentAssets = hasSplitInput
+    ? Math.max(0, Number(answers.investmentAssets) || 0)
+    : 0
+  const monthlyInvestment = Math.max(0, Number(answers.monthlyInvestment) || 0)
+
   const base = {
     currentAge,
     baseYear,
@@ -89,13 +102,17 @@ export function buildPlanFromSurvey(answers) {
     spousePensionStartAge: 65,
     spouseAnnualPension: hasSpouse ? DEFAULT_PENSION_BY_TYPE[spouseEmploymentType] : 0,
     spouseRetirementBonus: hasSpouse ? DEFAULT_RETIREMENT_BONUS_BY_TYPE[spouseEmploymentType] : 0,
-    // 生活費・資産・前提率（物価・昇給は現在価値ベースで初期値 0%）
+    // 生活費・2口座資産・前提率（物価・昇給は現在価値ベースで初期値 0%、物価反映期間は初期値20年）
     monthlyLivingCost: Math.max(0, Number(answers.monthlyLivingCost) || 0),
     retirementLivingCostRatio: 70,
-    currentAssets: Number(answers.currentAssets) || 0,
+    cashAssets,
+    investmentAssets,
+    monthlyInvestment,
+    currentAssets: cashAssets + investmentAssets,
     investmentReturnRate: Number(answers.investmentReturnRate) || 0,
     salaryGrowthRate: 0,
     inflationRate: 0,
+    inflationCapYears: 20,
   }
 
   const events = []
@@ -186,7 +203,7 @@ export function buildPlanFromSurvey(answers) {
   }
 
   return {
-    version: 1,
+    version: 2,
     hasCompletedSurvey: true,
     updatedAt: new Date().toISOString(),
     base,

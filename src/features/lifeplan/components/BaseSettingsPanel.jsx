@@ -1,8 +1,9 @@
 // BaseSettingsPanel.jsx
-// ダッシュボード上で基本条件（収入・生活費・資産・退職・運用・昇給・物価・年金・配偶者）を
-// リアルタイムに調整できるパネル。値を変更すると上のグラフと下の年表が即座に更新される。
+// ダッシュボード上で基本条件（収入・生活費・現金＆投資の2口座・毎月積立・退職・運用・昇給・物価・年金・配偶者）を
+// リアルタイムに調整できるパネル。
 
 import LpMoneyInput from './LpMoneyInput'
+import { resolveInitialAssets } from '../utils/lifePlanCalculator'
 import { DEFAULT_PENSION_BY_TYPE, DEFAULT_RETIREMENT_BONUS_BY_TYPE } from '../utils/surveyToPlan'
 
 function LpRuler({ min, max, ticks, formatLabel }) {
@@ -32,6 +33,25 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
   if (!base) return null
 
   const clampSlider = (val, min, max) => Math.max(min, Math.min(max, Number(val) || 0))
+  const { cashAssets, investmentAssets, monthlyInvestment } = resolveInitialAssets(base)
+  const isFreelance = base.employmentType === 'freelance'
+  const inflationCapYears = base.inflationCapYears === undefined ? 20 : Number(base.inflationCapYears)
+
+  const handleUpdateCash = (val) => {
+    onUpdateBase({
+      cashAssets: val,
+      investmentAssets,
+      currentAssets: val + investmentAssets,
+    })
+  }
+
+  const handleUpdateInvestment = (val) => {
+    onUpdateBase({
+      cashAssets,
+      investmentAssets: val,
+      currentAssets: cashAssets + val,
+    })
+  }
 
   const handleToggleSpouse = (checked) => {
     if (checked) {
@@ -59,7 +79,7 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
         </div>
       </div>
 
-      {/* 1. 基本の収支・資産・退職 */}
+      {/* 1. 基本の収支・退職 */}
       <div className="lp-settings-grid">
         {/* 本人手取り年収 */}
         <div className="lp-setting-box">
@@ -121,15 +141,15 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
           />
         </div>
 
-        {/* 現在の金融資産 */}
+        {/* 現在の現金・預貯金（利回り0%） */}
         <div className="lp-setting-box">
           <div className="lp-setting-top">
-            <label htmlFor="lp-set-assets">現在の金融資産</label>
+            <label htmlFor="lp-set-cash">現在の現金・預貯金（利回り0%）</label>
             <div className="lp-setting-input-sm">
               <LpMoneyInput
-                id="lp-set-assets"
-                value={base.currentAssets}
-                onChange={(v) => onUpdateBase({ currentAssets: v })}
+                id="lp-set-cash"
+                value={cashAssets}
+                onChange={handleUpdateCash}
                 unit="円"
               />
             </div>
@@ -138,15 +158,75 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
             type="range"
             className="lp-range"
             min={0}
-            max={30000000}
+            max={20000000}
             step={500000}
-            value={clampSlider(base.currentAssets, 0, 30000000)}
-            onChange={(e) => onUpdateBase({ currentAssets: Number(e.target.value) })}
+            value={clampSlider(cashAssets, 0, 20000000)}
+            onChange={(e) => handleUpdateCash(Number(e.target.value))}
           />
           <LpRuler
             min={0}
-            max={30000000}
-            ticks={[0, 10000000, 20000000, 30000000]}
+            max={20000000}
+            ticks={[0, 5000000, 10000000, 15000000, 20000000]}
+            formatLabel={(v) => (v === 0 ? '0' : `${v / 10000}万`)}
+          />
+        </div>
+
+        {/* 現在の投資・運用資産（利回り適用対象） */}
+        <div className="lp-setting-box">
+          <div className="lp-setting-top">
+            <label htmlFor="lp-set-invest">現在の投資資産（NISA・株など）</label>
+            <div className="lp-setting-input-sm">
+              <LpMoneyInput
+                id="lp-set-invest"
+                value={investmentAssets}
+                onChange={handleUpdateInvestment}
+                unit="円"
+              />
+            </div>
+          </div>
+          <input
+            type="range"
+            className="lp-range"
+            min={0}
+            max={20000000}
+            step={500000}
+            value={clampSlider(investmentAssets, 0, 20000000)}
+            onChange={(e) => handleUpdateInvestment(Number(e.target.value))}
+          />
+          <LpRuler
+            min={0}
+            max={20000000}
+            ticks={[0, 5000000, 10000000, 15000000, 20000000]}
+            formatLabel={(v) => (v === 0 ? '0' : `${v / 10000}万`)}
+          />
+        </div>
+
+        {/* 毎月の積立投資額 */}
+        <div className="lp-setting-box">
+          <div className="lp-setting-top">
+            <label htmlFor="lp-set-contrib">毎月の積立投資額（退職まで）</label>
+            <div className="lp-setting-input-sm">
+              <LpMoneyInput
+                id="lp-set-contrib"
+                value={monthlyInvestment}
+                onChange={(v) => onUpdateBase({ monthlyInvestment: v })}
+                unit="円/月"
+              />
+            </div>
+          </div>
+          <input
+            type="range"
+            className="lp-range"
+            min={0}
+            max={300000}
+            step={5000}
+            value={clampSlider(monthlyInvestment, 0, 300000)}
+            onChange={(e) => onUpdateBase({ monthlyInvestment: Number(e.target.value) })}
+          />
+          <LpRuler
+            min={0}
+            max={300000}
+            ticks={[0, 50000, 100000, 200000, 300000]}
             formatLabel={(v) => (v === 0 ? '0' : `${v / 10000}万`)}
           />
         </div>
@@ -180,11 +260,11 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
 
       {/* 2. 前提率（運用利回り・昇給率・物価上昇率） */}
       <div className="lp-rates-section">
-        <div className="lp-sub-label">📊 運用・昇給・物価の前提（0%＝現在価値ベース）</div>
+        <div className="lp-sub-label">📊 運用・昇給・物価の前提（物価・昇給は0%＝現在価値ベース）</div>
         <div className="lp-rates-grid">
           <div className="lp-setting-box">
             <div className="lp-setting-top">
-              <label htmlFor="lp-rate-return">想定運用利回り</label>
+              <label htmlFor="lp-rate-return">投資の想定利回り</label>
               <span className="lp-rate-value">年 {base.investmentReturnRate.toFixed(1)}%</span>
             </div>
             <input
@@ -203,12 +283,16 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
               ticks={[0, 1, 3, 5, 7]}
               formatLabel={(v) => `${v}%`}
             />
-            <p className="lp-setting-note">プラスの金融資産に対して毎年複利で計算</p>
+            <p className="lp-setting-note">
+              投資資産残高にのみ毎年複利で適用（現金不足時は自動で取り崩し）
+            </p>
           </div>
 
           <div className="lp-setting-box">
             <div className="lp-setting-top">
-              <label htmlFor="lp-rate-salary">昇給率</label>
+              <label htmlFor="lp-rate-salary">
+                {isFreelance ? '事業収入の伸び率' : '昇給率'}
+              </label>
               <span className="lp-rate-value">年 {base.salaryGrowthRate.toFixed(1)}%</span>
             </div>
             <input
@@ -227,31 +311,59 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
               ticks={[0, 1, 2, 3]}
               formatLabel={(v) => `${v}%`}
             />
-            <p className="lp-setting-note">本人・配偶者の現役手取りのみに反映（年金・退職金等は固定）</p>
+            <p className="lp-setting-note">
+              {isFreelance
+                ? '個人事業主は通常0%推奨。売上の下振れ確認は上の「収入シナリオ」をご活用ください'
+                : '本人・配偶者の現役手取りのみに反映（年金・退職金等は固定）'}
+            </p>
           </div>
 
           <div className="lp-setting-box">
             <div className="lp-setting-top">
               <label htmlFor="lp-rate-inflation">物価上昇率</label>
-              <span className="lp-rate-value">年 {base.inflationRate.toFixed(1)}%</span>
+              <span className="lp-rate-value">
+                年 {base.inflationRate > 0 ? '+' : ''}
+                {base.inflationRate.toFixed(1)}%
+              </span>
             </div>
             <input
               id="lp-rate-inflation"
               type="range"
               className="lp-range"
-              min={0}
+              min={-1}
               max={3}
               step={0.5}
-              value={clampSlider(base.inflationRate, 0, 3)}
+              value={clampSlider(base.inflationRate, -1, 3)}
               onChange={(e) => onUpdateBase({ inflationRate: Number(e.target.value) })}
             />
             <LpRuler
-              min={0}
+              min={-1}
               max={3}
-              ticks={[0, 1, 2, 3]}
-              formatLabel={(v) => `${v}%`}
+              ticks={[-1, 0, 1, 2, 3]}
+              formatLabel={(v) => `${v > 0 ? '+' : ''}${v}%`}
             />
-            <p className="lp-setting-note">基本生活費・教育費など物価連動項目のみ反映（ローン・保険料は固定）</p>
+            <div className="lp-infl-cap-row">
+              <span className="lp-infl-cap-label">反映期間：</span>
+              <div className="lp-period-pills">
+                {[
+                  { years: 10, label: '今後10年' },
+                  { years: 20, label: '今後20年' },
+                  { years: 0, label: '全期間' },
+                ].map((opt) => (
+                  <button
+                    key={opt.years}
+                    type="button"
+                    className={`lp-pill ${inflationCapYears === opt.years ? 'active' : ''}`}
+                    onClick={() => onUpdateBase({ inflationCapYears: opt.years })}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="lp-setting-note">
+              マイナス（デフレ）も設定可。反映期間経過後はその水準で横ばいになります
+            </p>
           </div>
         </div>
       </div>
@@ -281,6 +393,18 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                   />
                   <span>歳</span>
                 </div>
+              </div>
+
+              <div className="lp-field">
+                <label>働き方（本人）</label>
+                <select
+                  className="lp-select-input"
+                  value={base.employmentType || 'employee'}
+                  onChange={(e) => onUpdateBase({ employmentType: e.target.value })}
+                >
+                  <option value="employee">会社員・役員</option>
+                  <option value="freelance">個人事業主・フリーランス</option>
+                </select>
               </div>
 
               <div className="lp-field">

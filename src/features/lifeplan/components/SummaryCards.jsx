@@ -4,18 +4,34 @@
 const formatMan = (num) =>
   `${new Intl.NumberFormat('ja-JP').format(Math.round((num || 0) / 10000))}万円`
 
-export default function SummaryCards({ base, summary }) {
+export default function SummaryCards({ base, summary, incomeScenarioLabel }) {
   if (!base || !summary) return null
 
   const hasShortfall = summary.shortfallAge !== null
+  const isStressTest = summary.incomeMultiplier && summary.incomeMultiplier < 1
+  const capYears = base.inflationCapYears === undefined ? 20 : base.inflationCapYears
+  const inflPeriodText =
+    base.inflationRate === 0
+      ? ''
+      : capYears > 0
+      ? `（${capYears}年）`
+      : '（全期間）'
 
   return (
     <div className="lp-summary-section">
+      {isStressTest && (
+        <div className="lp-stress-banner">
+          🧪 現在は収入シナリオ <strong>「{incomeScenarioLabel}」</strong> で下振れテスト中です（現役時の手取り収入にのみ反映・元データは変わりません）。
+        </div>
+      )}
+
       <div className="lp-summary-grid">
         <div className="lp-summary-card">
-          <div className="lp-summary-label">現在の金融資産</div>
+          <div className="lp-summary-label">現在の金融資産（{base.currentAge}歳）</div>
           <div className="lp-summary-value">{formatMan(summary.currentAssets)}</div>
-          <div className="lp-summary-sub">{base.currentAge}歳時点</div>
+          <div className="lp-summary-sub">
+            現金 {formatMan(summary.initialCash)} ／ 投資 {formatMan(summary.initialInvestment)}
+          </div>
         </div>
 
         <div className="lp-summary-card">
@@ -42,7 +58,8 @@ export default function SummaryCards({ base, summary }) {
             {formatMan(summary.assetsAtEnd)}
           </div>
           <div className="lp-summary-sub">
-            運用 {base.investmentReturnRate}% / 物価 {base.inflationRate}% / 昇給 {base.salaryGrowthRate}%
+            運用 {base.investmentReturnRate}% / 物価 {base.inflationRate > 0 ? '+' : ''}
+            {base.inflationRate}%{inflPeriodText}
           </div>
         </div>
 
@@ -74,7 +91,7 @@ export default function SummaryCards({ base, summary }) {
 
       {hasShortfall && (
         <div className="lp-alert-banner">
-          💡 <strong>{summary.shortfallAge}歳ごろ</strong>に資金がマイナスになる見込みです。下の「基本条件の調整」パネルで、毎月の生活費・退職年齢・運用利回りなどを動かして改善シミュレーションを試してみてください。
+          💡 <strong>{summary.shortfallAge}歳ごろ</strong>に資金がマイナスになる見込みです。下の「基本条件の調整」パネルで、毎月の生活費・退職年齢・積立投資額や利回りなどを動かして改善シミュレーションを試してみてください。
         </div>
       )}
     </div>

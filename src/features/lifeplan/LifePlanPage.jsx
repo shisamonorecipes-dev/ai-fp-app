@@ -1,11 +1,10 @@
 // LifePlanPage.jsx
 // ライフプランニング表の親ページ（/life-plan）。
 // 保存データの有無で「初回アンケート（SurveyWizard）」と「ダッシュボード」を切り替える。
-// 段階3では概要カード・複合資産推移グラフ・基本条件リアルタイム調整パネル・年表を統合。
 
 import { useMemo, useState } from 'react'
 import { useLifePlan } from './hooks/useLifePlan'
-import { calculateLifePlan } from './utils/lifePlanCalculator'
+import { calculateLifePlan, INCOME_SCENARIOS } from './utils/lifePlanCalculator'
 import { CATEGORY_MAP } from './utils/eventTemplates'
 import SurveyWizard from './components/SurveyWizard'
 import SummaryCards from './components/SummaryCards'
@@ -19,20 +18,26 @@ const formatYen = (num) => new Intl.NumberFormat('ja-JP').format(Math.round(num 
 export default function LifePlanPage() {
   const { plan, hasPlan, savePlan, updateBase, resetPlan } = useLifePlan()
   const [isRetakingSurvey, setIsRetakingSurvey] = useState(false)
+  const [incomeScenarioId, setIncomeScenarioId] = useState('standard')
+
+  const activeScenario =
+    INCOME_SCENARIOS.find((s) => s.id === incomeScenarioId) || INCOME_SCENARIOS[0]
 
   const simulation = useMemo(() => {
     if (!plan) return null
-    return calculateLifePlan(plan)
-  }, [plan])
+    return calculateLifePlan(plan, { incomeMultiplier: activeScenario.multiplier })
+  }, [plan, activeScenario.multiplier])
 
   const handleSurveyComplete = (newPlan) => {
     savePlan(newPlan)
+    setIncomeScenarioId('standard')
     setIsRetakingSurvey(false)
   }
 
   const handleReset = () => {
     if (window.confirm('ライフプランの入力データを初期化して、最初のアンケートからやり直しますか？')) {
       resetPlan()
+      setIncomeScenarioId('standard')
       setIsRetakingSurvey(false)
     }
   }
@@ -59,10 +64,19 @@ export default function LifePlanPage() {
         simulation && (
           <div className="lp-dashboard">
             {/* 1. 概要カード */}
-            <SummaryCards base={plan.base} summary={simulation.summary} />
+            <SummaryCards
+              base={plan.base}
+              summary={simulation.summary}
+              incomeScenarioLabel={activeScenario.label}
+            />
 
-            {/* 2. 複合資産推移＆収支グラフ */}
-            <AssetChart base={plan.base} rows={simulation.rows} />
+            {/* 2. 複合資産推移＆収支グラフ（収入シナリオ切替付き） */}
+            <AssetChart
+              base={plan.base}
+              rows={simulation.rows}
+              incomeScenarioId={incomeScenarioId}
+              onChangeIncomeScenario={setIncomeScenarioId}
+            />
 
             {/* 3. 基本条件のリアルタイム調整パネル */}
             <BaseSettingsPanel base={plan.base} onUpdateBase={updateBase} />

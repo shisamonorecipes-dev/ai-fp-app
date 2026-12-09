@@ -1,6 +1,15 @@
 // lifePlanCalculator.js
 // ライフプランの年次キャッシュフロー・資産推移を算出する純粋関数モジュール。
-// UIに依存せず、入力データから100歳までの年次配列とサマリー指標を返す。
+// - 2口座モデル：現金・預貯金（利回り0%）と投資資産（設定利回り%）を分離し、
+//   毎月の積立投資と、現金不足時の投資資産からの自動取り崩しを計算する。
+// - 物価上昇率：マイナス（デフレ）〜プラスに対応し、反映期間（10年/20年/全期間）で上限設定可。
+// - 収入ストレス倍率：options.incomeMultiplier（1.0 / 0.85 / 0.70）で現役手取りの下振れ試算に対応。
+
+export const INCOME_SCENARIOS = [
+  { id: 'standard', label: '標準（100%）', multiplier: 1.0 },
+  { id: 'cautious', label: 'やや慎重（-15%）', multiplier: 0.85 },
+  { id: 'strict', label: '厳しめ（-30%）', multiplier: 0.7 },
+]
 
 /**
  * 特定イベントが指定年齢（age）に発生するかを判定する
@@ -22,13 +31,40 @@ function isEventActiveAtAge(ev, age) {
 }
 
 /**
+ * 既存保存データ（currentAssetsのみ）との後方互換を保ちつつ初期資産を解決する
+ */
+export function resolveInitialAssets(base = {}) {
+  const hasSplit =
+    base.cashAssets !== undefined || base.investmentAssets !== undefined
+  const cashAssets = hasSplit
+    ? Number(base.cashAssets) || 0
+    : Number(base.currentAssets) || 0
+  const investmentAssets = hasSplit
+    ? Math.max(0, Number(base.investmentAssets) || 0)
+    : 0
+  const monthlyInvestment = Math.max(0, Number(base.monthlyInvestment) || 0)
+  return {
+    cashAssets,
+    investmentAssets,
+    monthlyInvestment,
+    totalAssets: cashAssets + investmentAssets,
+  }
+}
+
+/**
  * ライフプラン全体のシミュレーションを実行する
  * @param {object} plan { base, children, events }
+ * @param {object} options { incomeMultiplier?: number }
  */
-export function calculateLifePlan(plan) {
+export function calculateLifePlan(plan, options = {}) {
   const base = plan?.base || {}
   const children = Array.isArray(plan?.children) ? plan.children : []
   const events = Array.isArray(plan?.events) ? plan.events : []
+
+  const incomeMultiplier =
+    Number.isFinite(Number(options.incomeMultiplier)) && Number(options.incomeMultiplier) > 0
+      ? Number(options.incomeMultiplier)
+      : 1
 
   const currentAge = Math.max(18, Math.min(99, Number(base.currentAge) || 35))
   const endAge = Math.max(currentAge, Math.min(120, Number(base.endAge) || 100))
@@ -53,16 +89,25 @@ export function calculateLifePlan(plan) {
   const spouseAnnualPension = hasSpouse ? Math.max(0, Number(base.spouseAnnualPension) || 0) : 0
   const spouseRetirementBonus = hasSpouse ? Math.max(0, Number(base.spouseRetirementBonus) || 0) : 0
 
-  // 生活費・前提率
+  // 生活費・2口座資産・前提率
   const monthlyLivingCost = Math.max(0, Number(base.monthlyLivingCost) || 0)
-  const retirementLivingCostRatio =
-    Number.isFinite(Number(base.retirementLivingCostRatio))
-      ? Math.max(0, Number(base.retirementLivingCostRatio))
-      : 70
-  const initialAssets = Number(base.currentAssets) || 0
+  const retirementLivingCostRatio = Number.isFinite(Number(base.retirementLivingCostRatio))
+    ? Math.max(0, Number(base.retirementLivingCostRatio))
+    : 70
+
+  const {
+    cashAssets: initialCash,
+    investmentAssets: initialInvestment,
+    monthlyInvestment,
+    totalAssets: initialAssets,
+  } = resolveInitialAssets(base)
+
   const investmentReturnRate = Number(base.investmentReturnRate) || 0
   const salaryGrowthRate = Number(base.salaryGrowthRate) || 0
   const inflationRate = Number(base.inflationRate) || 0
+  // 物価反映期間（初期値20年、0なら全期間）
+  const inflationCapYears =
+    base.inflationCapYears === undefined ? 20 : Math.max(0, Number(base.inflationCapYears) || 0)
 
   // 「転職・独立（基本手取りの上書き）」イベントを年齢昇順で抽出
   const incomeOverrideEvents = events
@@ -70,7 +115,8 @@ export function calculateLifePlan(plan) {
     .sort((a, b) => Number(a.startAge) - Number(b.startAge))
 
   const rows = []
-  let prevAssets = initialAssets
+  let prevCash = initialCash
+  let prevInvestment = initialInvestment
   let shortfallAge = null
   let minAssets = initialAssets
   let minAssetsAge = currentAge
@@ -84,13 +130,14 @@ export function calculateLifePlan(plan) {
     const yearIndex = age - currentAge
     const year = baseYear + yearIndex
 
-    // 物価上昇係数（初年度は 1.0）
-    const inflationFactor = Math.pow(1 + inflationRate / 100, yearIndex)
+    // 物価上昇係数（初年度 1.0、設定期間を超えたら横ばい、マイナス率にも対応）
+    const effectiveInflationYears =
+      inflationCapYears > 0 ? Math.min(yearIndex, inflationCapYears) : yearIndex
+    const inflationFactor = Math.pow(1 + inflationRate / 100, effectiveInflationYears)
 
-    // --- 1. 本人の現役手取り収入（昇給率のみ反映） ---
+    // --- 1. 本人の現役手取り収入（昇給率・収入ストレス倍率を反映） ---
     let selfWorkIncome = 0
     if (age < retirementAge) {
-      // その年齢以前に開始された最新の上書きイベントを探す
       let activeBaseIncome = annualNetIncome
       let growthBaseAge = currentAge
       for (const ov of incomeOverrideEvents) {
@@ -101,7 +148,9 @@ export function calculateLifePlan(plan) {
       }
       const selfGrowthYears = Math.max(0, age - growthBaseAge)
       selfWorkIncome = Math.round(
-        activeBaseIncome * Math.pow(1 + salaryGrowthRate / 100, selfGrowthYears)
+        activeBaseIncome *
+          Math.pow(1 + salaryGrowthRate / 100, selfGrowthYears) *
+          incomeMultiplier
       )
     }
 
@@ -113,7 +162,9 @@ export function calculateLifePlan(plan) {
     if (isMarriedThisYear && spouseAge < spouseRetirementAge) {
       const spouseGrowthYears = Math.max(0, age - Math.max(currentAge, spouseMarriageAge))
       spouseWorkIncome = Math.round(
-        spouseAnnualNetIncome * Math.pow(1 + salaryGrowthRate / 100, spouseGrowthYears)
+        spouseAnnualNetIncome *
+          Math.pow(1 + salaryGrowthRate / 100, spouseGrowthYears) *
+          incomeMultiplier
       )
     }
 
@@ -154,7 +205,6 @@ export function calculateLifePlan(plan) {
     let eventExpense = 0
 
     for (const ev of events) {
-      // 転職・独立の基本年収上書きイベントは、開始年にラベルだけ表示（金額は selfWorkIncome に反映済み）
       if (ev.isIncomeOverride) {
         if (age === Number(ev.startAge)) {
           yearEvents.push({
@@ -198,18 +248,37 @@ export function calculateLifePlan(plan) {
       baseLivingAnnual * (isRetired ? retirementLivingCostRatio / 100 : 1) * inflationFactor
     )
 
-    // --- 7. 年間収支・運用益・年末資産 ---
+    // --- 7. 年間収支 & 2口座（現金＋投資）の資産更新 ---
     const baseIncome = selfWorkIncome + spouseWorkIncome
     const totalIncome = baseIncome + pensionIncome + eventIncome
     const totalExpense = baseExpense + eventExpense
     const annualBalance = totalIncome - totalExpense
 
-    // 前年末の資産がプラスのときのみ運用利回りを適用
+    // 投資資産のみに複利利回りを適用
     const investmentReturn =
-      prevAssets > 0 ? Math.round(prevAssets * (investmentReturnRate / 100)) : 0
-    const endAssets = prevAssets + investmentReturn + annualBalance
+      prevInvestment > 0 ? Math.round(prevInvestment * (investmentReturnRate / 100)) : 0
+    let endInvestment = prevInvestment + investmentReturn
+    let endCash = prevCash + annualBalance
 
-    // 子どもの年齢一覧（誕生年以降のみ）
+    // 現役期間中の毎月の積立投資（現金がプラスの範囲で移管）
+    let investmentContribution = 0
+    if (age < retirementAge && monthlyInvestment > 0 && endCash > 0) {
+      const plannedContrib = monthlyInvestment * 12
+      investmentContribution = Math.min(plannedContrib, endCash)
+      endCash -= investmentContribution
+      endInvestment += investmentContribution
+    }
+
+    // 現金が不足（マイナス）になった場合は、投資資産から必要分を自動取り崩し
+    let investmentWithdrawal = 0
+    if (endCash < 0 && endInvestment > 0) {
+      investmentWithdrawal = Math.min(-endCash, endInvestment)
+      endInvestment -= investmentWithdrawal
+      endCash += investmentWithdrawal
+    }
+
+    const endAssets = endCash + endInvestment
+
     const childrenAges = children.map((c) => ({
       id: c.id,
       name: c.name,
@@ -233,10 +302,13 @@ export function calculateLifePlan(plan) {
       totalExpense,
       annualBalance,
       investmentReturn,
+      investmentContribution,
+      investmentWithdrawal,
+      endCash,
+      endInvestment,
       endAssets,
     })
 
-    // サマリー集計
     totalLifetimeIncome += totalIncome
     totalLifetimeExpense += totalExpense
 
@@ -255,7 +327,8 @@ export function calculateLifePlan(plan) {
       maxAssetsAge = age
     }
 
-    prevAssets = endAssets
+    prevCash = endCash
+    prevInvestment = endInvestment
   }
 
   const assetsAtEnd = rows.length > 0 ? rows[rows.length - 1].endAssets : initialAssets
@@ -264,6 +337,9 @@ export function calculateLifePlan(plan) {
     rows,
     summary: {
       currentAssets: initialAssets,
+      initialCash,
+      initialInvestment,
+      monthlyInvestment,
       assetsAtRetirement,
       assetsAtEnd,
       shortfallAge,
@@ -275,6 +351,7 @@ export function calculateLifePlan(plan) {
       totalLifetimeExpense,
       retirementAge,
       endAge,
+      incomeMultiplier,
     },
   }
 }
