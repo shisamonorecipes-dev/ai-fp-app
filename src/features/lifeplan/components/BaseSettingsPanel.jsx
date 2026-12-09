@@ -76,6 +76,9 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
           <p className="lp-card-sub">
             スライダーや金額を動かすと、上の資産推移グラフと年表がすぐに変化します
           </p>
+          <p className="lp-slider-manual-note">
+            ※スライダーの範囲を超える金額や細かい数値を指定したい場合は、各入力欄から直接手入力してください。
+          </p>
         </div>
       </div>
 

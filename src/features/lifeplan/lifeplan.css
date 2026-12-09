@@ -1174,3 +1174,30 @@
   font-size: 0.72rem;
   color: var(--text-secondary);
 }
+
+
+/* 収入シナリオ詳細表示・スライダー手入力注記 */
+.lp-scenario-wrap {
+  margin-bottom: 10px;
+}
+
+.lp-scenario-wrap .lp-scenario-bar {
+  margin-bottom: 0;
+}
+
+.lp-scenario-detail {
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(255, 183, 77, 0.1);
+  border: 1px solid rgba(255, 183, 77, 0.35);
+  font-size: 0.78rem;
+  color: #ffe0b2;
+  line-height: 1.5;
+}
+
+.lp-slider-manual-note {
+  font-size: 0.76rem;
+  color: var(--primary-color);
+  margin-top: 4px;
+}

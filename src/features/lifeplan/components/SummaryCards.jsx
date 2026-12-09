@@ -9,6 +9,14 @@ export default function SummaryCards({ base, summary, incomeScenarioLabel }) {
 
   const hasShortfall = summary.shortfallAge !== null
   const isStressTest = summary.incomeMultiplier && summary.incomeMultiplier < 1
+  const spouseWorking =
+    base.hasSpouse && base.spouseEmploymentType !== 'none' && (base.spouseAnnualNetIncome || 0) > 0
+  const baseWorkAnnual =
+    (Number(base.annualNetIncome) || 0) +
+    (spouseWorking ? Number(base.spouseAnnualNetIncome) || 0 : 0)
+  const stressedAnnual = Math.round(baseWorkAnnual * (summary.incomeMultiplier || 1))
+  const diffAnnual = baseWorkAnnual - stressedAnnual
+  const endWorkAge = Math.max(base.currentAge, (base.retirementAge || 65) - 1)
   const capYears = base.inflationCapYears === undefined ? 20 : base.inflationCapYears
   const inflPeriodText =
     base.inflationRate === 0
@@ -21,7 +29,10 @@ export default function SummaryCards({ base, summary, incomeScenarioLabel }) {
     <div className="lp-summary-section">
       {isStressTest && (
         <div className="lp-stress-banner">
-          🧪 現在は収入シナリオ <strong>「{incomeScenarioLabel}」</strong> で下振れテスト中です（現役時の手取り収入にのみ反映・元データは変わりません）。
+          🧪 収入シナリオ <strong>「{incomeScenarioLabel}」</strong> で試算中：
+          {base.currentAge}歳〜{endWorkAge}歳（退職まで）の{spouseWorking ? '世帯の現役手取り' : '現役手取り'}が
+          <strong> 年 {formatMan(baseWorkAnnual)} → 年 {formatMan(stressedAnnual)}（毎年 -{formatMan(diffAnnual)}）</strong>
+          になっています（元データは変更されません）。
         </div>
       )}
 

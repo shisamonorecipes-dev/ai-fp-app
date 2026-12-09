@@ -7,8 +7,10 @@
 
 export const INCOME_SCENARIOS = [
   { id: 'standard', label: '標準（100%）', multiplier: 1.0 },
-  { id: 'cautious', label: 'やや慎重（-15%）', multiplier: 0.85 },
-  { id: 'strict', label: '厳しめ（-30%）', multiplier: 0.7 },
+  { id: 'p90', label: '90%（-10%）', multiplier: 0.9 },
+  { id: 'p80', label: '80%（-20%）', multiplier: 0.8 },
+  { id: 'p70', label: '70%（-30%）', multiplier: 0.7 },
+  { id: 'p50', label: '50%（-50%）', multiplier: 0.5 },
 ]
 
 /**

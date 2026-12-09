@@ -163,31 +163,54 @@ export default function AssetChart({
       </div>
 
       {/* 収入ストレスチェック（ボラティリティ耐性確認） */}
-      {onChangeIncomeScenario && (
-        <div className="lp-scenario-bar">
-          <span className="lp-scenario-label">
-            🧪 収入シナリオ（下振れテスト）：
-          </span>
-          <div className="lp-period-pills">
-            {INCOME_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                className={`lp-pill ${
-                  incomeScenarioId === sc.id
-                    ? sc.id === 'standard'
-                      ? 'active'
-                      : 'lp-pill-warn'
-                    : ''
-                }`}
-                onClick={() => onChangeIncomeScenario(sc.id)}
-              >
-                {sc.label}
-              </button>
-            ))}
+      {onChangeIncomeScenario && (() => {
+        const activeScenario =
+          INCOME_SCENARIOS.find((s) => s.id === incomeScenarioId) || INCOME_SCENARIOS[0]
+        const spouseWorking =
+          base?.hasSpouse && base?.spouseEmploymentType !== 'none' && (base?.spouseAnnualNetIncome || 0) > 0
+        const baseWorkAnnual =
+          (Number(base?.annualNetIncome) || 0) +
+          (spouseWorking ? Number(base?.spouseAnnualNetIncome) || 0 : 0)
+        const adjustedAnnual = Math.round(baseWorkAnnual * activeScenario.multiplier)
+        const diffAnnual = baseWorkAnnual - adjustedAnnual
+        const endWorkAge = Math.max(base?.currentAge || 0, (base?.retirementAge || 65) - 1)
+
+        return (
+          <div className="lp-scenario-wrap">
+            <div className="lp-scenario-bar">
+              <span className="lp-scenario-label">
+                🧪 収入シナリオ（ざっくり下振れテスト）：
+              </span>
+              <div className="lp-period-pills">
+                {INCOME_SCENARIOS.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    className={`lp-pill ${
+                      incomeScenarioId === sc.id
+                        ? sc.id === 'standard'
+                          ? 'active'
+                          : 'lp-pill-warn'
+                        : ''
+                    }`}
+                    onClick={() => onChangeIncomeScenario(sc.id)}
+                  >
+                    {sc.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {activeScenario.multiplier < 1 && (
+              <div className="lp-scenario-detail">
+                適用内容：<strong>{base?.currentAge}歳〜{endWorkAge}歳（退職まで）</strong>の
+                {spouseWorking ? '世帯の現役手取り' : '現役手取り'}を
+                <strong> 年 {formatMan(baseWorkAnnual)}円 → 年 {formatMan(adjustedAnnual)}円</strong>
+                （<span className="lp-text-danger">毎年 -{formatMan(diffAnnual)}円</span>）で試算中
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       <div className="lp-chart-box lp-chart-box-lg">
         <ResponsiveContainer width="100%" height={350}>
