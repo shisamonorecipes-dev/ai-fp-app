@@ -4,6 +4,7 @@
 
 import { useState, useMemo } from 'react'
 import LpMoneyInput from './LpMoneyInput'
+import LpNumberInput from './LpNumberInput'
 import { getInitialBridgeData } from '../utils/dataBridge'
 import { createEmptySurveyAnswers, buildPlanFromSurvey } from '../utils/surveyToPlan'
 import { EDUCATION_COURSES } from '../utils/educationGenerator'
@@ -119,14 +120,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
             <div className="lp-field">
               <label htmlFor="lp-age">現在の年齢</label>
               <div className="lp-inline-input">
-                <input
+                <LpNumberInput
                   id="lp-age"
-                  type="number"
                   min={18}
                   max={85}
                   value={answers.currentAge}
-                  onChange={(e) => {
-                    const age = Math.max(18, Math.min(85, Number(e.target.value) || 18))
+                  fallback={35}
+                  onChange={(age) => {
                     updateAnswer({
                       currentAge: age,
                       spouseAge: answers.marriageStatus === 'none' ? age : answers.spouseAge,
@@ -455,20 +455,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                 <div className="lp-field">
                   <label htmlFor="lp-marriage-age">何歳で結婚予定ですか？（本人の年齢）</label>
                   <div className="lp-inline-input">
-                    <input
+                    <LpNumberInput
                       id="lp-marriage-age"
-                      type="number"
                       min={answers.currentAge}
                       max={85}
                       value={answers.marriageAge}
-                      onChange={(e) =>
-                        updateAnswer({
-                          marriageAge: Math.max(
-                            answers.currentAge,
-                            Number(e.target.value) || answers.currentAge
-                          ),
-                        })
-                      }
+                      fallback={answers.currentAge}
+                      onChange={(v) => updateAnswer({ marriageAge: v })}
                     />
                     <span>歳</span>
                   </div>
@@ -494,15 +487,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
             <div className="lp-field">
               <label htmlFor="lp-spouse-age">配偶者の現在の年齢</label>
               <div className="lp-inline-input">
-                <input
+                <LpNumberInput
                   id="lp-spouse-age"
-                  type="number"
                   min={18}
                   max={85}
                   value={answers.spouseAge}
-                  onChange={(e) =>
-                    updateAnswer({ spouseAge: Math.max(18, Math.min(85, Number(e.target.value) || 18)) })
-                  }
+                  fallback={answers.currentAge}
+                  onChange={(v) => updateAnswer({ spouseAge: v })}
                 />
                 <span>歳</span>
               </div>
@@ -543,17 +534,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                 <div className="lp-field" style={{ marginBottom: 0 }}>
                   <label htmlFor="lp-spouse-retire">配偶者の退職予定年齢</label>
                   <div className="lp-inline-input">
-                    <input
+                    <LpNumberInput
                       id="lp-spouse-retire"
-                      type="number"
                       min={30}
                       max={85}
                       value={answers.spouseRetirementAge}
-                      onChange={(e) =>
-                        updateAnswer({
-                          spouseRetirementAge: Math.max(30, Math.min(85, Number(e.target.value) || 65)),
-                        })
-                      }
+                      fallback={65}
+                      onChange={(v) => updateAnswer({ spouseRetirementAge: v })}
                     />
                     <span>歳</span>
                   </div>
@@ -622,13 +609,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                 <div className="lp-field">
                   <label htmlFor="lp-child-age">現在の年齢（マイナス＝数年後に予定）</label>
                   <div className="lp-inline-input">
-                    <input
+                    <LpNumberInput
                       id="lp-child-age"
-                      type="number"
                       min={-15}
                       max={22}
                       value={newChildAgeOffset}
-                      onChange={(e) => setNewChildAgeOffset(Number(e.target.value) || 0)}
+                      fallback={0}
+                      onChange={(v) => setNewChildAgeOffset(v)}
                     />
                     <span>
                       歳（{baseYear - Number(newChildAgeOffset)}年生）
@@ -699,19 +686,12 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                 <div className="lp-field">
                   <label>購入予定の年齢（本人）</label>
                   <div className="lp-inline-input">
-                    <input
-                      type="number"
+                    <LpNumberInput
                       min={answers.currentAge}
                       max={80}
                       value={answers.houseBuyAge}
-                      onChange={(e) =>
-                        updateAnswer({
-                          houseBuyAge: Math.max(
-                            answers.currentAge,
-                            Number(e.target.value) || answers.currentAge
-                          ),
-                        })
-                      }
+                      fallback={answers.currentAge}
+                      onChange={(v) => updateAnswer({ houseBuyAge: v })}
                     />
                     <span>歳</span>
                   </div>
@@ -735,14 +715,12 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                   <div className="lp-field">
                     <label>返済年数</label>
                     <div className="lp-inline-input">
-                      <input
-                        type="number"
+                      <LpNumberInput
                         min={1}
                         max={50}
                         value={answers.mortgageYears}
-                        onChange={(e) =>
-                          updateAnswer({ mortgageYears: Math.max(1, Number(e.target.value) || 35) })
-                        }
+                        fallback={35}
+                        onChange={(v) => updateAnswer({ mortgageYears: v })}
                       />
                       <span>年</span>
                     </div>
@@ -768,14 +746,12 @@ export default function SurveyWizard({ onComplete, onCancel }) {
                   <div className="lp-field">
                     <label>残り返済年数</label>
                     <div className="lp-inline-input">
-                      <input
-                        type="number"
+                      <LpNumberInput
                         min={1}
                         max={50}
                         value={answers.mortgageYears}
-                        onChange={(e) =>
-                          updateAnswer({ mortgageYears: Math.max(1, Number(e.target.value) || 25) })
-                        }
+                        fallback={25}
+                        onChange={(v) => updateAnswer({ mortgageYears: v })}
                       />
                       <span>年</span>
                     </div>
@@ -801,20 +777,13 @@ export default function SurveyWizard({ onComplete, onCancel }) {
             <div className="lp-field">
               <label htmlFor="lp-retire-age">退職予定年齢</label>
               <div className="lp-inline-input">
-                <input
+                <LpNumberInput
                   id="lp-retire-age"
-                  type="number"
                   min={answers.currentAge + 1}
                   max={85}
                   value={answers.retirementAge}
-                  onChange={(e) =>
-                    updateAnswer({
-                      retirementAge: Math.max(
-                        answers.currentAge + 1,
-                        Math.min(85, Number(e.target.value) || 65)
-                      ),
-                    })
-                  }
+                  fallback={65}
+                  onChange={(v) => updateAnswer({ retirementAge: v })}
                 />
                 <span>歳</span>
               </div>

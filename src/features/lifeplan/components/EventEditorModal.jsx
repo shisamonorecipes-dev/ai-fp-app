@@ -7,6 +7,7 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import LpMoneyInput from './LpMoneyInput'
+import LpNumberInput from './LpNumberInput'
 import { EVENT_CATEGORIES, EVENT_TEMPLATES } from '../utils/eventTemplates'
 import { getSimulatorSummary } from '../utils/dataBridge'
 
@@ -374,14 +375,13 @@ export default function EventEditorModal({
                     : '開始年齢（本人）'}
                 </label>
                 <div className="lp-inline-input">
-                  <input
+                  <LpNumberInput
                     id="lp-ev-start"
-                    type="number"
                     min={18}
                     max={100}
                     value={startAge}
-                    onChange={(e) => {
-                      const v = Math.max(18, Math.min(100, Number(e.target.value) || currentAge))
+                    fallback={currentAge}
+                    onChange={(v) => {
                       setStartAge(v)
                       if (endAge < v) setEndAge(v)
                     }}
@@ -394,15 +394,13 @@ export default function EventEditorModal({
                 <div className="lp-field">
                   <label htmlFor="lp-ev-end">終了年齢（本人）</label>
                   <div className="lp-inline-input">
-                    <input
+                    <LpNumberInput
                       id="lp-ev-end"
-                      type="number"
                       min={startAge}
                       max={100}
                       value={endAge}
-                      onChange={(e) =>
-                        setEndAge(Math.max(startAge, Math.min(100, Number(e.target.value) || startAge)))
-                      }
+                      fallback={startAge}
+                      onChange={(v) => setEndAge(v)}
                     />
                     <span>歳まで</span>
                   </div>
@@ -413,15 +411,13 @@ export default function EventEditorModal({
                 <div className="lp-field">
                   <label htmlFor="lp-ev-interval">間隔</label>
                   <div className="lp-inline-input">
-                    <input
+                    <LpNumberInput
                       id="lp-ev-interval"
-                      type="number"
                       min={1}
                       max={30}
                       value={repeatInterval}
-                      onChange={(e) =>
-                        setRepeatInterval(Math.max(1, Math.min(30, Number(e.target.value) || 1)))
-                      }
+                      fallback={1}
+                      onChange={(v) => setRepeatInterval(v)}
                     />
                     <span>年ごと</span>
                   </div>

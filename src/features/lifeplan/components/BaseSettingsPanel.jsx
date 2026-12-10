@@ -3,6 +3,7 @@
 // リアルタイムに調整できるパネル。
 
 import LpMoneyInput from './LpMoneyInput'
+import LpNumberInput from './LpNumberInput'
 import { resolveInitialAssets } from '../utils/lifePlanCalculator'
 import { DEFAULT_PENSION_BY_TYPE, DEFAULT_RETIREMENT_BONUS_BY_TYPE } from '../utils/surveyToPlan'
 
@@ -381,13 +382,12 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
               <div className="lp-field">
                 <label>現在の年齢（本人）</label>
                 <div className="lp-inline-input">
-                  <input
-                    type="number"
+                  <LpNumberInput
                     min={18}
                     max={85}
                     value={base.currentAge}
-                    onChange={(e) => {
-                      const nextAge = Math.max(18, Math.min(85, Number(e.target.value) || 18))
+                    fallback={35}
+                    onChange={(nextAge) => {
                       onUpdateBase({
                         currentAge: nextAge,
                         retirementAge: Math.max(nextAge + 1, base.retirementAge),
@@ -413,20 +413,13 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
               <div className="lp-field">
                 <label>退職後の生活費割合（現役比）</label>
                 <div className="lp-inline-input">
-                  <input
-                    type="number"
+                  <LpNumberInput
                     min={30}
                     max={120}
                     step={5}
                     value={base.retirementLivingCostRatio}
-                    onChange={(e) =>
-                      onUpdateBase({
-                        retirementLivingCostRatio: Math.max(
-                          30,
-                          Math.min(120, Number(e.target.value) || 70)
-                        ),
-                      })
-                    }
+                    fallback={70}
+                    onChange={(v) => onUpdateBase({ retirementLivingCostRatio: v })}
                   />
                   <span>%</span>
                 </div>
@@ -444,16 +437,12 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
               <div className="lp-field">
                 <label>年金受給開始年齢（本人）</label>
                 <div className="lp-inline-input">
-                  <input
-                    type="number"
+                  <LpNumberInput
                     min={60}
                     max={75}
                     value={base.pensionStartAge}
-                    onChange={(e) =>
-                      onUpdateBase({
-                        pensionStartAge: Math.max(60, Math.min(75, Number(e.target.value) || 65)),
-                      })
-                    }
+                    fallback={65}
+                    onChange={(v) => onUpdateBase({ pensionStartAge: v })}
                   />
                   <span>歳〜</span>
                 </div>
@@ -485,16 +474,12 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                 <div className="lp-field">
                   <label>配偶者の現在の年齢</label>
                   <div className="lp-inline-input">
-                    <input
-                      type="number"
+                    <LpNumberInput
                       min={18}
                       max={85}
                       value={base.spouseAge}
-                      onChange={(e) =>
-                        onUpdateBase({
-                          spouseAge: Math.max(18, Math.min(85, Number(e.target.value) || 18)),
-                        })
-                      }
+                      fallback={base.currentAge}
+                      onChange={(v) => onUpdateBase({ spouseAge: v })}
                     />
                     <span>歳</span>
                   </div>
@@ -533,19 +518,12 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                 <div className="lp-field">
                   <label>配偶者の退職予定年齢</label>
                   <div className="lp-inline-input">
-                    <input
-                      type="number"
+                    <LpNumberInput
                       min={30}
                       max={85}
                       value={base.spouseRetirementAge}
-                      onChange={(e) =>
-                        onUpdateBase({
-                          spouseRetirementAge: Math.max(
-                            30,
-                            Math.min(85, Number(e.target.value) || 65)
-                          ),
-                        })
-                      }
+                      fallback={65}
+                      onChange={(v) => onUpdateBase({ spouseRetirementAge: v })}
                     />
                     <span>歳</span>
                   </div>

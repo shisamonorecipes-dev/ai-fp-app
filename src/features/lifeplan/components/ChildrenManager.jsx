@@ -3,6 +3,7 @@
 // 子どもを追加すると、生年と進路設定から子どもごと・段階ごとの教育費＆児童手当イベントを自動作成する。
 
 import { useState } from 'react'
+import LpNumberInput from './LpNumberInput'
 import { EDUCATION_COURSES, EDUCATION_STAGES } from '../utils/educationGenerator'
 
 const DEFAULT_CUSTOM_STAGES = {
@@ -141,13 +142,13 @@ export default function ChildrenManager({
             <div className="lp-field">
               <label htmlFor="lp-cm-age">現在の年齢（マイナス＝数年後に誕生予定）</label>
               <div className="lp-inline-input">
-                <input
+                <LpNumberInput
                   id="lp-cm-age"
-                  type="number"
                   min={-15}
                   max={22}
                   value={ageOffset}
-                  onChange={(e) => setAgeOffset(Number(e.target.value) || 0)}
+                  fallback={0}
+                  onChange={(v) => setAgeOffset(v)}
                 />
                 <span>歳（{baseYear - (Number(ageOffset) || 0)}年生）</span>
               </div>
