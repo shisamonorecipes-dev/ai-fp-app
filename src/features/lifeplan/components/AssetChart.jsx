@@ -213,7 +213,7 @@ export default function AssetChart({
       })()}
 
       <div className="lp-chart-box lp-chart-box-lg">
-        <ResponsiveContainer width="100%" height={350}>
+        <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={rows}
             margin={{ top: 8, right: showCashflowBars ? 12 : 16, left: 6, bottom: 8 }}
