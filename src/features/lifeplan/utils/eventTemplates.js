@@ -90,17 +90,17 @@ export const EVENT_TEMPLATES = [
     note: '施設利用や介護サービス費用の年間目安',
   },
 
-  // --- 2. 教育（子ども1人あたり） ---
+  // --- 2. 教育（子ども1人あたり：文科省 令和5年度子供の学習費調査ベース） ---
   {
     id: 'tpl_edu_kindergarten',
     categoryId: 'education',
     name: '幼稚園・保育園',
     type: 'expense',
     frequency: 'recurring',
-    defaultAmount: 200000,
+    defaultAmount: 185000,
     defaultDurationYears: 3,
     inflationLinked: true,
-    note: '公立 年20万円／私立 年35万円目安（無償化後の実費含む）',
+    note: '公立 約18.5万円／私立 約34.7万円目安（給食・習い事等含む）',
   },
   {
     id: 'tpl_edu_elementary',
@@ -108,10 +108,10 @@ export const EVENT_TEMPLATES = [
     name: '小学校',
     type: 'expense',
     frequency: 'recurring',
-    defaultAmount: 350000,
+    defaultAmount: 367000,
     defaultDurationYears: 6,
     inflationLinked: true,
-    note: '公立 年35万円／私立 年170万円目安',
+    note: '公立 約36.7万円／私立 約174.2万円目安（給食・塾・習い事等含む）',
   },
   {
     id: 'tpl_edu_junior_high',
@@ -119,10 +119,10 @@ export const EVENT_TEMPLATES = [
     name: '中学校',
     type: 'expense',
     frequency: 'recurring',
-    defaultAmount: 550000,
+    defaultAmount: 542000,
     defaultDurationYears: 3,
     inflationLinked: true,
-    note: '公立 年55万円／私立 年145万円目安',
+    note: '公立 約54.2万円／私立 約156.0万円目安（給食・塾等含む）',
   },
   {
     id: 'tpl_edu_high_school',
@@ -130,10 +130,10 @@ export const EVENT_TEMPLATES = [
     name: '高校',
     type: 'expense',
     frequency: 'recurring',
-    defaultAmount: 600000,
+    defaultAmount: 597000,
     defaultDurationYears: 3,
     inflationLinked: true,
-    note: '公立 年60万円／私立 年105万円目安',
+    note: '公立 約59.7万円／私立 約117.9万円目安（塾等含む）',
   },
   {
     id: 'tpl_edu_university',
@@ -144,7 +144,7 @@ export const EVENT_TEMPLATES = [
     defaultAmount: 1100000,
     defaultDurationYears: 4,
     inflationLinked: true,
-    note: '国公立 年110万円／私立文系 年150万円／私立理系 年180万円目安',
+    note: '国公立 約110万円／私立文系 約150万円／私立理系 約180万円目安（入学金年割・在学諸費用含む）',
   },
   {
     id: 'tpl_edu_living_support',

@@ -14,6 +14,7 @@ import ChildrenManager from './components/ChildrenManager'
 import EventList from './components/EventList'
 import EventEditorModal from './components/EventEditorModal'
 import PlanTable from './components/PlanTable'
+import LifePlanHelpModal from './components/LifePlanHelpModal'
 import './lifeplan.css'
 
 export default function LifePlanPage() {
@@ -36,6 +37,7 @@ export default function LifePlanPage() {
   const [incomeScenarioId, setIncomeScenarioId] = useState('standard')
   const [isEventModalOpen, setIsEventModalOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
 
   const activeScenario =
     INCOME_SCENARIOS.find((s) => s.id === incomeScenarioId) || INCOME_SCENARIOS[0]
@@ -82,6 +84,13 @@ export default function LifePlanPage() {
   return (
     <div className="lp-page">
       <div className="lp-header">
+        <button
+          type="button"
+          className="lp-help-link"
+          onClick={() => setIsHelpOpen(true)}
+        >
+          ※このライフプランの使い方・計算の前提※
+        </button>
         <h2>ライフプランニング表</h2>
         <p className="lp-subtitle">
           {showSurvey
@@ -176,6 +185,9 @@ export default function LifePlanPage() {
           </div>
         )
       )}
+
+      {/* 使い方ガイドモーダル */}
+      <LifePlanHelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   )
 }

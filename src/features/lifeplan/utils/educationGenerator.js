@@ -1,6 +1,20 @@
 // educationGenerator.js
 // 子どもの生年と進路設定から、子どもごと・教育段階ごとの個別イベントを自動生成する。
-// 作成後は1件ずつ編集・削除でき、子ども削除時には childId でまとめて削除できる。
+// 公的統計の改定にあわせて定期アップデートしやすいよう、基準データと出典・調査年度を定数で管理する。
+
+export const EDUCATION_DATA_META = {
+  lastReviewed: '2026年12月',
+  schoolSource: {
+    name: '文部科学省「令和5年度 子供の学習費調査」',
+    scope:
+      '学校教育費（授業料・修学旅行費・通学費・学用品等）＋学校給食費＋学校外活動費（学習塾・家庭教師・習い事等）の年間総額を千円単位で丸めた目安値です。',
+  },
+  universitySource: {
+    name: '文部科学省「私立大学等の初年度学生納付金平均額」・国立大学標準額・日本政策金融公庫「教育費負担の実態調査」',
+    scope:
+      '授業料・入学金（4年平均）・施設設備費に加えて、受験費用・教科書・通学費などの在学諸費用も含めた安全側（やや広め）の年間目安値です。納付金のみで試算したい場合はイベント編集画面から金額を変更できます。',
+  },
+}
 
 export const EDUCATION_STAGES = [
   {
@@ -9,8 +23,8 @@ export const EDUCATION_STAGES = [
     childStartAge: 3,
     childEndAge: 5,
     costs: {
-      public: 200000,
-      private: 350000,
+      public: 185000, // 令和5年度調査：184,646円
+      private: 347000, // 令和5年度調査：347,338円
       none: 0,
     },
   },
@@ -20,8 +34,8 @@ export const EDUCATION_STAGES = [
     childStartAge: 6,
     childEndAge: 11,
     costs: {
-      public: 350000,
-      private: 1700000,
+      public: 367000, // 令和5年度調査：366,599円
+      private: 1742000, // 令和5年度調査：1,741,516円
       none: 0,
     },
   },
@@ -31,8 +45,8 @@ export const EDUCATION_STAGES = [
     childStartAge: 12,
     childEndAge: 14,
     costs: {
-      public: 550000,
-      private: 1450000,
+      public: 542000, // 令和5年度調査：542,450円
+      private: 1560000, // 令和5年度調査：1,560,359円
       none: 0,
     },
   },
@@ -42,8 +56,8 @@ export const EDUCATION_STAGES = [
     childStartAge: 15,
     childEndAge: 17,
     costs: {
-      public: 600000,
-      private: 1050000,
+      public: 597000, // 令和5年度調査：596,954円
+      private: 1179000, // 令和5年度調査：1,179,261円
       none: 0,
     },
   },
@@ -53,9 +67,9 @@ export const EDUCATION_STAGES = [
     childStartAge: 18,
     childEndAge: 21,
     costs: {
-      public: 1100000,
-      private: 1500000, // 私立文系目安
-      private_sci: 1800000, // 私立理系目安
+      public: 1100000, // 国公立（納付金年平均約61万＋受験・教材・通学等含む安全側目安）
+      private: 1500000, // 私立文系（納付金年平均約105万＋在学諸費用含む安全側目安）
+      private_sci: 1800000, // 私立理系（納付金年平均約138万＋在学諸費用含む安全側目安）
       none: 0,
     },
   },
@@ -127,7 +141,6 @@ export function generateChildEvents(child, parentCurrentAge, baseYear, includeAl
     EDUCATION_COURSES.find((c) => c.id === child.course) || EDUCATION_COURSES[0]
   const stageTypes = child.customStageTypes || courseObj.stageTypes
 
-  // 親と子の年齢差（親が35歳・子が2024年生まれ・現在2026年なら、子は2歳なので差は33歳）
   const childCurrentAge = baseYear - child.birthYear
   const ageDiff = parentCurrentAge - childCurrentAge
   const events = []
@@ -140,7 +153,6 @@ export function generateChildEvents(child, parentCurrentAge, baseYear, includeAl
     const rawStartParentAge = ageDiff + stage.childStartAge
     const rawEndParentAge = ageDiff + stage.childEndAge
 
-    // すでに修了済みの段階はスキップ
     if (rawEndParentAge < parentCurrentAge) continue
 
     const startAge = Math.max(parentCurrentAge, rawStartParentAge)
@@ -164,7 +176,7 @@ export function generateChildEvents(child, parentCurrentAge, baseYear, includeAl
       inflationLinked: true,
       childId: child.id,
       stageKey: stage.key,
-      memo: `子ども${stage.childStartAge}〜${stage.childEndAge}歳の教育費目安`,
+      memo: `子ども${stage.childStartAge}〜${stage.childEndAge}歳の教育費目安（学校費・給食・塾等含む）`,
     })
   }
 

@@ -1625,3 +1625,203 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* =============================================
+   段階5：使い方ガイド・スマホ表示の最終調整
+   ============================================= */
+.lp-help-link {
+  display: inline-block;
+  font-size: 0.82rem;
+  color: var(--primary-color);
+  text-decoration: underline;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: opacity 0.15s;
+}
+
+.lp-help-link:hover {
+  opacity: 0.85;
+}
+
+.lp-help-modal {
+  max-width: 680px;
+}
+
+.lp-help-body {
+  line-height: 1.65;
+}
+
+.lp-help-section {
+  margin-bottom: 22px;
+}
+
+.lp-help-section h4 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 8px;
+}
+
+.lp-help-section p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.lp-help-section ul {
+  padding-left: 18px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.lp-help-section li {
+  margin-bottom: 6px;
+}
+
+.lp-help-section strong {
+  color: var(--text-primary);
+}
+
+.lp-help-section code {
+  font-size: 0.78rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffe082;
+}
+
+.lp-help-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.lp-help-box-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.lp-help-small {
+  font-size: 0.78rem !important;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.lp-help-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
+.lp-help-table th,
+.lp-help-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.lp-help-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.lp-help-table td:not(:first-child),
+.lp-help-table th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-help-compact-list {
+  margin-top: 6px;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* スマホ幅（〜480px）のタップ性・視認性仕上げ */
+@media (max-width: 480px) {
+  .lp-page {
+    padding: 14px 12px 44px;
+  }
+
+  .lp-header h2 {
+    font-size: 1.32rem;
+  }
+
+  .lp-card {
+    padding: 15px 13px;
+    border-radius: 12px;
+  }
+
+  .lp-wizard-card {
+    padding: 16px 14px;
+  }
+
+  .lp-fp-bubble {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .lp-summary-grid {
+    gap: 8px;
+  }
+
+  .lp-summary-card {
+    padding: 11px 10px;
+  }
+
+  .lp-summary-value {
+    font-size: 1.05rem;
+  }
+
+  .lp-chart-box-lg {
+    height: 310px;
+  }
+
+  .lp-period-pills {
+    flex-wrap: wrap;
+  }
+
+  .lp-modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .lp-modal {
+    max-height: 90vh;
+    border-radius: 14px;
+  }
+
+  .lp-modal-header,
+  .lp-modal-body {
+    padding: 14px 14px;
+  }
+
+  .lp-wizard-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .lp-wizard-actions .lp-btn-primary {
+    width: 100%;
+  }
+
+  .lp-wizard-left-actions {
+    justify-content: space-between;
+  }
+
+  .lp-footer-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lp-table-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}
