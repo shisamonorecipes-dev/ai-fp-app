@@ -4,21 +4,38 @@
 
 import { useMemo, useState } from 'react'
 import { useLifePlan } from './hooks/useLifePlan'
+import { useCustomItems } from './hooks/useCustomItems'
 import { calculateLifePlan, INCOME_SCENARIOS } from './utils/lifePlanCalculator'
-import { CATEGORY_MAP } from './utils/eventTemplates'
 import SurveyWizard from './components/SurveyWizard'
 import SummaryCards from './components/SummaryCards'
 import AssetChart from './components/AssetChart'
 import BaseSettingsPanel from './components/BaseSettingsPanel'
+import ChildrenManager from './components/ChildrenManager'
+import EventList from './components/EventList'
+import EventEditorModal from './components/EventEditorModal'
 import PlanTable from './components/PlanTable'
 import './lifeplan.css'
 
-const formatYen = (num) => new Intl.NumberFormat('ja-JP').format(Math.round(num || 0))
-
 export default function LifePlanPage() {
-  const { plan, hasPlan, savePlan, updateBase, resetPlan } = useLifePlan()
+  const {
+    plan,
+    hasPlan,
+    savePlan,
+    updateBase,
+    addEvent,
+    updateEvent,
+    deleteEvent,
+    addChild,
+    deleteChild,
+    resetPlan,
+  } = useLifePlan()
+
+  const { customItems, addCustomItem, deleteCustomItem } = useCustomItems()
+
   const [isRetakingSurvey, setIsRetakingSurvey] = useState(false)
   const [incomeScenarioId, setIncomeScenarioId] = useState('standard')
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false)
+  const [editingEvent, setEditingEvent] = useState(null)
 
   const activeScenario =
     INCOME_SCENARIOS.find((s) => s.id === incomeScenarioId) || INCOME_SCENARIOS[0]
@@ -39,6 +56,24 @@ export default function LifePlanPage() {
       resetPlan()
       setIncomeScenarioId('standard')
       setIsRetakingSurvey(false)
+    }
+  }
+
+  const handleOpenAddEvent = () => {
+    setEditingEvent(null)
+    setIsEventModalOpen(true)
+  }
+
+  const handleOpenEditEvent = (ev) => {
+    setEditingEvent(ev)
+    setIsEventModalOpen(true)
+  }
+
+  const handleSaveEvent = (payload) => {
+    if (editingEvent) {
+      updateEvent(editingEvent.id, payload)
+    } else {
+      addEvent(payload)
     }
   }
 
@@ -81,51 +116,25 @@ export default function LifePlanPage() {
             {/* 3. 基本条件のリアルタイム調整パネル */}
             <BaseSettingsPanel base={plan.base} onUpdateBase={updateBase} />
 
-            {/* 4. 登録済みイベント一覧（段階4で追加・編集・子ども管理UIへ拡張） */}
-            {plan.events.length > 0 && (
-              <div className="lp-card">
-                <div className="lp-card-header">
-                  <div>
-                    <h3>🗓️ 登録済みのライフイベント（{plan.events.length}件）</h3>
-                    <p className="lp-card-sub">
-                      次の段階4で、ここからの自由なイベント追加・個別編集・子ども追加に対応します
-                    </p>
-                  </div>
-                </div>
-                <div className="lp-event-preview-list">
-                  {plan.events.map((ev) => {
-                    const cat = CATEGORY_MAP[ev.categoryId] || CATEGORY_MAP.other
-                    return (
-                      <div key={ev.id} className="lp-event-preview-row">
-                        <div className="lp-event-preview-left">
-                          <span>{cat.icon}</span>
-                          <span className="lp-event-preview-name">{ev.name}</span>
-                          <span className="lp-event-preview-age">
-                            {ev.frequency === 'once'
-                              ? `${ev.startAge}歳`
-                              : `${ev.startAge}〜${ev.endAge}歳`}
-                          </span>
-                          {ev.inflationLinked && (
-                            <span className="lp-event-preview-tag">物価連動</span>
-                          )}
-                        </div>
-                        <span
-                          className={
-                            ev.type === 'income' ? 'lp-text-primary' : 'lp-text-expense'
-                          }
-                        >
-                          {ev.type === 'income' ? '+' : '-'}
-                          {formatYen(ev.amount)}円
-                          {ev.frequency !== 'once' ? '/年' : ''}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            {/* 4. お子さま・教育費の管理 */}
+            <ChildrenManager
+              base={plan.base}
+              childrenList={plan.children}
+              events={plan.events}
+              onAddChild={addChild}
+              onDeleteChild={deleteChild}
+            />
 
-            {/* 5. 年次キャッシュフロー表（ライフプラン表） */}
+            {/* 5. ライフイベント一覧（9カテゴリ絞込・追加・編集・削除） */}
+            <EventList
+              events={plan.events}
+              childrenList={plan.children}
+              onOpenAdd={handleOpenAddEvent}
+              onOpenEdit={handleOpenEditEvent}
+              onDeleteEvent={deleteEvent}
+            />
+
+            {/* 6. 年次キャッシュフロー表（ライフプラン表） */}
             <PlanTable
               base={plan.base}
               childrenList={plan.children}
@@ -149,6 +158,21 @@ export default function LifePlanPage() {
                 データを初期化する
               </button>
             </div>
+
+            {/* イベント追加・編集モーダル */}
+            <EventEditorModal
+              isOpen={isEventModalOpen}
+              onClose={() => {
+                setIsEventModalOpen(false)
+                setEditingEvent(null)
+              }}
+              onSave={handleSaveEvent}
+              editEvent={editingEvent}
+              currentAge={plan.base.currentAge}
+              customItems={customItems}
+              onAddCustomItem={addCustomItem}
+              onDeleteCustomItem={deleteCustomItem}
+            />
           </div>
         )
       )}

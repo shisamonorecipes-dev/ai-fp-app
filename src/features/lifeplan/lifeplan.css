@@ -1201,3 +1201,427 @@
   color: var(--primary-color);
   margin-top: 4px;
 }
+
+
+/* =============================================
+   段階4：イベント管理・子ども管理・追加編集モーダル
+   ============================================= */
+.lp-empty-hint {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.lp-empty-box {
+  padding: 20px 14px;
+  text-align: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed var(--border-color);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.lp-child-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.lp-custom-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+}
+
+.lp-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* イベント一覧フィルター */
+.lp-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.lp-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  transition: all 0.15s;
+}
+
+.lp-filter-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.lp-filter-chip.active {
+  background: rgba(5, 213, 139, 0.16);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-filter-chip.lp-filter-empty:not(.active) {
+  opacity: 0.58;
+}
+
+.lp-child-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.lp-event-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lp-event-manage-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+}
+
+.lp-event-manage-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-event-cat-icon {
+  font-size: 1rem;
+}
+
+.lp-event-child-tag {
+  font-size: 0.7rem;
+  color: #ffe082;
+  background: rgba(255, 224, 130, 0.12);
+  border: 1px solid rgba(255, 224, 130, 0.3);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.lp-event-memo {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  padding-left: 24px;
+}
+
+.lp-event-manage-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.lp-event-amount {
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-text-override {
+  color: #4fc3f7;
+}
+
+.lp-event-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.lp-row-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-color);
+  transition: all 0.15s;
+}
+
+.lp-row-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.lp-row-btn-danger:hover {
+  border-color: var(--danger-color);
+  color: var(--danger-color);
+}
+
+/* イベント追加・編集モーダル */
+.lp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.lp-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.lp-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.lp-modal-header h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.lp-modal-close {
+  color: var(--text-secondary);
+  font-size: 1.15rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.lp-modal-close:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lp-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.lp-modal-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.lp-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.lp-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.lp-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  transition: all 0.15s;
+}
+
+.lp-cat-btn:hover {
+  color: var(--text-primary);
+}
+
+.lp-cat-btn.active {
+  background: rgba(5, 213, 139, 0.14);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-template-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lp-tpl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.77rem;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  transition: all 0.15s;
+}
+
+.lp-tpl-chip:hover {
+  border-color: var(--primary-color);
+}
+
+.lp-tpl-chip.active {
+  background: rgba(5, 213, 139, 0.18);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-dot-inc {
+  color: var(--primary-color);
+  font-size: 0.65rem;
+}
+
+.lp-dot-exp {
+  color: #ff8a65;
+  font-size: 0.65rem;
+}
+
+.lp-custom-tpl-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.lp-custom-tpl-label {
+  font-size: 0.74rem;
+  color: #ffe082;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.lp-custom-chip-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-tpl-chip-custom {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: rgba(255, 224, 130, 0.35);
+}
+
+.lp-custom-chip-del {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 224, 130, 0.35);
+  border-left: none;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.lp-custom-chip-del:hover {
+  color: var(--danger-color);
+}
+
+.lp-segmented {
+  display: flex;
+  gap: 6px;
+}
+
+.lp-seg-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.lp-seg-btn.active {
+  background: rgba(5, 213, 139, 0.16);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-seg-btn.active-exp {
+  background: rgba(255, 138, 101, 0.18);
+  color: #ffab91;
+  border-color: #ff8a65;
+  font-weight: 600;
+}
+
+.lp-seg-btn.active-inc {
+  background: rgba(5, 213, 139, 0.18);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+  font-weight: 600;
+}
+
+.lp-age-range-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.lp-save-custom-box {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(255, 224, 130, 0.07);
+  border: 1px solid rgba(255, 224, 130, 0.25);
+}
+
+.lp-error-text {
+  color: var(--danger-color);
+  font-size: 0.82rem;
+  margin-top: 6px;
+}
+
+@media (max-width: 680px) {
+  .lp-event-manage-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lp-event-manage-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lp-cat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
