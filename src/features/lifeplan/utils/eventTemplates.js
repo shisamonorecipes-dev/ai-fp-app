@@ -382,6 +382,18 @@ export const EVENT_TEMPLATES = [
 
   // --- 7. 老後 ---
   {
+    id: 'tpl_invest_drawdown',
+    categoryId: 'retirement',
+    name: '投資資産の定額取り崩し（投資→現金）',
+    type: 'transfer',
+    transferDirection: 'invest_to_cash',
+    frequency: 'recurring',
+    defaultAmount: 1200000,
+    defaultDurationYears: 20,
+    inflationLinked: false,
+    note: '投資資産を毎年一定額売却して預貯金（現金）へ移します（総資産は変わりません）',
+  },
+  {
     id: 'tpl_retirement_bonus_extra',
     categoryId: 'retirement',
     name: '退職金・小規模企業共済（追加）',
@@ -469,6 +481,28 @@ export const EVENT_TEMPLATES = [
   },
 
   // --- 9. その他 ---
+  {
+    id: 'tpl_invest_to_cash',
+    categoryId: 'other',
+    name: '投資資産の売却・現金化（投資→現金）',
+    type: 'transfer',
+    transferDirection: 'invest_to_cash',
+    frequency: 'once',
+    defaultAmount: 3000000,
+    inflationLinked: false,
+    note: '大きな出費前やリスク低減のため、投資資産の一部を預貯金へ移します',
+  },
+  {
+    id: 'tpl_cash_to_invest',
+    categoryId: 'other',
+    name: 'スポット投資（現金→投資）',
+    type: 'transfer',
+    transferDirection: 'cash_to_invest',
+    frequency: 'once',
+    defaultAmount: 3000000,
+    inflationLinked: false,
+    note: 'まとまった預貯金を一括で投資資産へ移します',
+  },
   {
     id: 'tpl_appliances',
     categoryId: 'other',

@@ -103,9 +103,19 @@ function CustomChartTooltip({ active, payload }) {
                   <span>
                     {cat.icon} {ev.name}
                   </span>
-                  <span className={ev.type === 'income' ? 'lp-text-primary' : 'lp-text-expense'}>
+                  <span
+                    className={
+                      ev.type === 'transfer'
+                        ? 'lp-text-transfer'
+                        : ev.type === 'income'
+                        ? 'lp-text-primary'
+                        : 'lp-text-expense'
+                    }
+                  >
                     {ev.isOverrideMarker
                       ? `${formatMan(ev.amount)}/年`
+                      : ev.type === 'transfer'
+                      ? `⇄ ${formatMan(ev.amount)}`
                       : `${ev.type === 'income' ? '+' : '-'}${formatMan(ev.amount)}`}
                   </span>
                 </div>

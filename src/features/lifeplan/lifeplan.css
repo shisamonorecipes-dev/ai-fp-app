@@ -1826,3 +1826,35 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* 口座振替（投資 ⇄ 現金）用カラー・バッジ */
+.lp-dot-trf {
+  color: #b388ff;
+  font-size: 0.65rem;
+}
+
+.lp-text-transfer {
+  color: #ce93d8;
+}
+
+.lp-seg-btn.active-trf {
+  background: rgba(179, 136, 255, 0.18);
+  color: #e1bee7;
+  border-color: #b388ff;
+  font-weight: 600;
+}
+
+.lp-event-transfer-tag {
+  font-size: 0.68rem;
+  color: #e1bee7;
+  background: rgba(179, 136, 255, 0.15);
+  border: 1px solid rgba(179, 136, 255, 0.4);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.lp-event-tag-transfer {
+  background: rgba(179, 136, 255, 0.16);
+  color: #e1bee7;
+}

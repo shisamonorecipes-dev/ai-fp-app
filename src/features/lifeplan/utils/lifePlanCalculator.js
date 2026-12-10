@@ -106,6 +106,7 @@ export function calculateLifePlan(plan, options = {}) {
 
   const investmentReturnRate = Number(base.investmentReturnRate) || 0
   const cashInterestRate = Math.max(0, Number(base.cashInterestRate) || 0)
+  const minCashBuffer = Math.max(0, Number(base.minCashBuffer) || 0)
   const salaryGrowthRate = Number(base.salaryGrowthRate) || 0
   const inflationRate = Number(base.inflationRate) || 0
   // 物価反映期間（初期値20年、0なら全期間）
@@ -203,9 +204,10 @@ export function calculateLifePlan(plan, options = {}) {
       })
     }
 
-    // --- 5. 個別イベントの集計 ---
+    // --- 5. 個別イベントの集計（収支イベントと口座振替イベントを分離） ---
     let eventIncome = retirementIncome
     let eventExpense = 0
+    const yearTransfers = []
 
     for (const ev of events) {
       if (ev.isIncomeOverride) {
@@ -225,6 +227,22 @@ export function calculateLifePlan(plan, options = {}) {
       if (!isEventActiveAtAge(ev, age)) continue
 
       const rawAmount = Math.max(0, Number(ev.amount) || 0)
+
+      // 口座振替（投資 ⇄ 現金）：収入・支出には加算せず、口座残高の移動として処理
+      if (ev.type === 'transfer') {
+        const direction =
+          ev.transferDirection === 'cash_to_invest' ? 'cash_to_invest' : 'invest_to_cash'
+        const transferAmount = Math.round(rawAmount)
+        yearTransfers.push({
+          id: ev.id,
+          name: ev.name,
+          categoryId: ev.categoryId || 'other',
+          direction,
+          amount: transferAmount,
+        })
+        continue
+      }
+
       const adjustedAmount = ev.inflationLinked
         ? Math.round(rawAmount * inflationFactor)
         : Math.round(rawAmount)
@@ -265,19 +283,48 @@ export function calculateLifePlan(plan, options = {}) {
     let endInvestment = prevInvestment + investmentReturn
     let endCash = prevCash + cashInterest + annualBalance
 
-    // 現役期間中の毎月の積立投資（現金がプラスの範囲で移管）
+    // 現役期間中の毎月の積立投資（最低キープ額を上回る現金余裕分の範囲で移管）
     let investmentContribution = 0
-    if (age < retirementAge && monthlyInvestment > 0 && endCash > 0) {
+    const cashAvailableForContrib = Math.max(0, endCash - minCashBuffer)
+    if (age < retirementAge && monthlyInvestment > 0 && cashAvailableForContrib > 0) {
       const plannedContrib = monthlyInvestment * 12
-      investmentContribution = Math.min(plannedContrib, endCash)
+      investmentContribution = Math.min(plannedContrib, cashAvailableForContrib)
       endCash -= investmentContribution
       endInvestment += investmentContribution
     }
 
-    // 現金が不足（マイナス）になった場合は、投資資産から必要分を自動取り崩し
+    // 個別の口座振替イベント（投資 ⇄ 現金）を適用
+    let transferInvestToCash = 0
+    let transferCashToInvest = 0
+    for (const tr of yearTransfers) {
+      let actualAmount = 0
+      if (tr.direction === 'invest_to_cash') {
+        actualAmount = Math.min(tr.amount, Math.max(0, endInvestment))
+        endInvestment -= actualAmount
+        endCash += actualAmount
+        transferInvestToCash += actualAmount
+      } else {
+        // 現金 → 投資（手元現金のプラス分を上限に移管）
+        actualAmount = Math.min(tr.amount, Math.max(0, endCash))
+        endCash -= actualAmount
+        endInvestment += actualAmount
+        transferCashToInvest += actualAmount
+      }
+      yearEvents.push({
+        id: tr.id,
+        name: tr.name,
+        type: 'transfer',
+        transferDirection: tr.direction,
+        categoryId: tr.categoryId,
+        amount: actualAmount,
+        requestedAmount: tr.amount,
+      })
+    }
+
+    // 現金が最低キープ額（初期値0円）を下回った場合、投資資産から必要分を自動取り崩し
     let investmentWithdrawal = 0
-    if (endCash < 0 && endInvestment > 0) {
-      investmentWithdrawal = Math.min(-endCash, endInvestment)
+    if (endCash < minCashBuffer && endInvestment > 0) {
+      investmentWithdrawal = Math.min(minCashBuffer - endCash, endInvestment)
       endInvestment -= investmentWithdrawal
       endCash += investmentWithdrawal
     }
@@ -310,6 +357,8 @@ export function calculateLifePlan(plan, options = {}) {
       cashInterest,
       investmentContribution,
       investmentWithdrawal,
+      transferInvestToCash,
+      transferCashToInvest,
       endCash,
       endInvestment,
       endAssets,

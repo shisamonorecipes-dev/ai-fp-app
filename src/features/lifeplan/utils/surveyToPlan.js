@@ -111,6 +111,7 @@ export function buildPlanFromSurvey(answers) {
     currentAssets: cashAssets + investmentAssets,
     investmentReturnRate: Number(answers.investmentReturnRate) || 0,
     cashInterestRate: 0,
+    minCashBuffer: 0,
     salaryGrowthRate: 0,
     inflationRate: 0,
     inflationCapYears: 20,

@@ -28,7 +28,8 @@ export default function EventEditorModal({
 
   const [categoryId, setCategoryId] = useState('family')
   const [name, setName] = useState('')
-  const [type, setType] = useState('expense') // 'expense' | 'income'
+  const [type, setType] = useState('expense') // 'expense' | 'income' | 'transfer'
+  const [transferDirection, setTransferDirection] = useState('invest_to_cash') // 'invest_to_cash' | 'cash_to_invest'
   const [frequency, setFrequency] = useState('once') // 'once' | 'recurring' | 'repeat'
   const [startAge, setStartAge] = useState(currentAge)
   const [endAge, setEndAge] = useState(currentAge)
@@ -49,7 +50,14 @@ export default function EventEditorModal({
     if (editEvent) {
       setCategoryId(editEvent.categoryId || 'other')
       setName(editEvent.name || '')
-      setType(editEvent.type === 'income' ? 'income' : 'expense')
+      setType(
+        editEvent.type === 'income' || editEvent.type === 'transfer'
+          ? editEvent.type
+          : 'expense'
+      )
+      setTransferDirection(
+        editEvent.transferDirection === 'cash_to_invest' ? 'cash_to_invest' : 'invest_to_cash'
+      )
       setFrequency(editEvent.frequency || 'once')
       setStartAge(Number(editEvent.startAge) || currentAge)
       setEndAge(Number(editEvent.endAge) || Number(editEvent.startAge) || currentAge)
@@ -64,6 +72,7 @@ export default function EventEditorModal({
       setCategoryId('family')
       setName('')
       setType('expense')
+      setTransferDirection('invest_to_cash')
       setFrequency('once')
       setStartAge(Math.min(100, currentAge + 1))
       setEndAge(Math.min(100, currentAge + 1))
@@ -91,7 +100,12 @@ export default function EventEditorModal({
   const applyTemplate = (tpl) => {
     setSelectedTemplateId(tpl.id)
     setName(tpl.name)
-    setType(tpl.type === 'income' ? 'income' : 'expense')
+    setType(tpl.type === 'income' || tpl.type === 'transfer' ? tpl.type : 'expense')
+    if (tpl.type === 'transfer') {
+      setTransferDirection(
+        tpl.transferDirection === 'cash_to_invest' ? 'cash_to_invest' : 'invest_to_cash'
+      )
+    }
     setFrequency(tpl.frequency || 'once')
     const baseStart = Math.max(currentAge, Math.min(99, startAge))
     setStartAge(baseStart)
@@ -130,17 +144,19 @@ export default function EventEditorModal({
         ? safeStart
         : Math.max(safeStart, Math.min(100, Number(endAge) || safeStart))
 
+    const finalType = isIncomeOverride ? 'income' : type
     const payload = {
       ...(editEvent ? { id: editEvent.id, childId: editEvent.childId, stageKey: editEvent.stageKey } : {}),
       categoryId,
       name: trimmedName,
-      type: isIncomeOverride ? 'income' : type,
+      type: finalType,
+      transferDirection: finalType === 'transfer' ? transferDirection : undefined,
       frequency: isIncomeOverride ? 'recurring' : frequency,
       startAge: safeStart,
       endAge: isIncomeOverride ? 100 : safeEnd,
       repeatInterval: frequency === 'repeat' ? Math.max(1, Number(repeatInterval) || 1) : undefined,
       amount: Math.max(0, Number(amount) || 0),
-      inflationLinked: isIncomeOverride ? false : Boolean(inflationLinked),
+      inflationLinked: isIncomeOverride || finalType === 'transfer' ? false : Boolean(inflationLinked),
       isIncomeOverride: Boolean(isIncomeOverride),
       memo: memo.trim(),
     }
@@ -151,6 +167,7 @@ export default function EventEditorModal({
         categoryId,
         name: trimmedName,
         type: payload.type,
+        transferDirection: payload.transferDirection,
         frequency: payload.frequency,
         defaultAmount: payload.amount,
         defaultDurationYears: Math.max(1, safeEnd - safeStart + 1),
@@ -204,7 +221,17 @@ export default function EventEditorModal({
                     className={`lp-tpl-chip ${selectedTemplateId === tpl.id ? 'active' : ''}`}
                     onClick={() => applyTemplate(tpl)}
                   >
-                    <span className={tpl.type === 'income' ? 'lp-dot-inc' : 'lp-dot-exp'}>●</span>
+                    <span
+                      className={
+                        tpl.type === 'income'
+                          ? 'lp-dot-inc'
+                          : tpl.type === 'transfer'
+                          ? 'lp-dot-trf'
+                          : 'lp-dot-exp'
+                      }
+                    >
+                      ●
+                    </span>
                     <span>{tpl.name}</span>
                   </button>
                 ))}
@@ -223,7 +250,15 @@ export default function EventEditorModal({
                           }`}
                           onClick={() => applyTemplate(ci)}
                         >
-                          <span className={ci.type === 'income' ? 'lp-dot-inc' : 'lp-dot-exp'}>
+                          <span
+                            className={
+                              ci.type === 'income'
+                                ? 'lp-dot-inc'
+                                : ci.type === 'transfer'
+                                ? 'lp-dot-trf'
+                                : 'lp-dot-exp'
+                            }
+                          >
                             ●
                           </span>
                           <span>{ci.name}</span>
@@ -306,62 +341,100 @@ export default function EventEditorModal({
               </div>
             )}
 
-            {/* 収入 / 支出 と 発生頻度 */}
+            {/* 収入 / 支出 / 口座振替 と 発生頻度 */}
             {!isIncomeOverride && (
-              <div className="lp-child-form-grid">
-                <div className="lp-field">
-                  <label>種類</label>
-                  <div className="lp-segmented">
-                    <button
-                      type="button"
-                      className={`lp-seg-btn ${type === 'expense' ? 'active-exp' : ''}`}
-                      onClick={() => setType('expense')}
-                    >
-                      支出（−）
-                    </button>
-                    <button
-                      type="button"
-                      className={`lp-seg-btn ${type === 'income' ? 'active-inc' : ''}`}
-                      onClick={() => setType('income')}
-                    >
-                      収入（＋）
-                    </button>
+              <>
+                <div className="lp-child-form-grid">
+                  <div className="lp-field">
+                    <label>種類</label>
+                    <div className="lp-segmented">
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${type === 'expense' ? 'active-exp' : ''}`}
+                        onClick={() => setType('expense')}
+                      >
+                        支出（−）
+                      </button>
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${type === 'income' ? 'active-inc' : ''}`}
+                        onClick={() => setType('income')}
+                      >
+                        収入（＋）
+                      </button>
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${type === 'transfer' ? 'active-trf' : ''}`}
+                        onClick={() => {
+                          setType('transfer')
+                          setInflationLinked(false)
+                        }}
+                      >
+                        口座振替（⇄）
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="lp-field">
+                    <label>発生の仕方</label>
+                    <div className="lp-segmented">
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${frequency === 'once' ? 'active' : ''}`}
+                        onClick={() => setFrequency('once')}
+                      >
+                        一時
+                      </button>
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${frequency === 'recurring' ? 'active' : ''}`}
+                        onClick={() => {
+                          setFrequency('recurring')
+                          if (endAge <= startAge) setEndAge(Math.min(100, startAge + 4))
+                        }}
+                      >
+                        毎年
+                      </button>
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${frequency === 'repeat' ? 'active' : ''}`}
+                        onClick={() => {
+                          setFrequency('repeat')
+                          if (endAge <= startAge) setEndAge(Math.min(100, startAge + 20))
+                        }}
+                      >
+                        数年ごと
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="lp-field">
-                  <label>発生の仕方</label>
-                  <div className="lp-segmented">
-                    <button
-                      type="button"
-                      className={`lp-seg-btn ${frequency === 'once' ? 'active' : ''}`}
-                      onClick={() => setFrequency('once')}
-                    >
-                      一時
-                    </button>
-                    <button
-                      type="button"
-                      className={`lp-seg-btn ${frequency === 'recurring' ? 'active' : ''}`}
-                      onClick={() => {
-                        setFrequency('recurring')
-                        if (endAge <= startAge) setEndAge(Math.min(100, startAge + 4))
-                      }}
-                    >
-                      毎年
-                    </button>
-                    <button
-                      type="button"
-                      className={`lp-seg-btn ${frequency === 'repeat' ? 'active' : ''}`}
-                      onClick={() => {
-                        setFrequency('repeat')
-                        if (endAge <= startAge) setEndAge(Math.min(100, startAge + 20))
-                      }}
-                    >
-                      数年ごと
-                    </button>
+                {type === 'transfer' && (
+                  <div className="lp-field">
+                    <label>資金移動の方向（総資産は変えず、現金と投資の内訳だけを移動します）</label>
+                    <div className="lp-segmented">
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${
+                          transferDirection === 'invest_to_cash' ? 'active-trf' : ''
+                        }`}
+                        onClick={() => setTransferDirection('invest_to_cash')}
+                      >
+                        📉 投資 → 現金（売却・現金化）
+                      </button>
+                      <button
+                        type="button"
+                        className={`lp-seg-btn ${
+                          transferDirection === 'cash_to_invest' ? 'active-trf' : ''
+                        }`}
+                        onClick={() => setTransferDirection('cash_to_invest')}
+                      >
+                        📈 現金 → 投資（スポット投資）
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </div>
+                )}
+              </>
             )}
 
             {/* 時期（本人の年齢ベース） */}
@@ -443,7 +516,7 @@ export default function EventEditorModal({
             </div>
 
             {/* 物価連動ON/OFF */}
-            {!isIncomeOverride && (
+            {!isIncomeOverride && type !== 'transfer' && (
               <div className="lp-field">
                 <label className="lp-checkbox-row">
                   <input

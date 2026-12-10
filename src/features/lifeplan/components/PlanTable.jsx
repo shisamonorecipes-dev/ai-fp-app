@@ -151,7 +151,9 @@ export default function PlanTable({ base, childrenList, rows }) {
                           <span
                             key={`${ev.id}_${idx}`}
                             className={`lp-event-tag ${
-                              ev.type === 'income'
+                              ev.type === 'transfer'
+                                ? 'lp-event-tag-transfer'
+                                : ev.type === 'income'
                                 ? 'lp-event-tag-income'
                                 : 'lp-event-tag-expense'
                             }`}

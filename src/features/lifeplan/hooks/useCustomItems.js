@@ -30,16 +30,24 @@ export function useCustomItems() {
   }, [customItems])
 
   const addCustomItem = useCallback((item) => {
+    const type =
+      item.type === 'income' || item.type === 'transfer' ? item.type : 'expense'
     const newItem = {
       id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       categoryId: item.categoryId || 'other',
       name: item.name,
-      type: item.type === 'income' ? 'income' : 'expense',
+      type,
+      transferDirection:
+        type === 'transfer'
+          ? item.transferDirection === 'cash_to_invest'
+            ? 'cash_to_invest'
+            : 'invest_to_cash'
+          : undefined,
       frequency: item.frequency || 'once',
       defaultAmount: Math.max(0, Number(item.defaultAmount) || 0),
       defaultDurationYears: Number(item.defaultDurationYears) || 1,
       repeatIntervalYears: Number(item.repeatIntervalYears) || 5,
-      inflationLinked: Boolean(item.inflationLinked),
+      inflationLinked: type === 'transfer' ? false : Boolean(item.inflationLinked),
       isCustom: true,
     }
     setCustomItems((prev) => [...prev, newItem])

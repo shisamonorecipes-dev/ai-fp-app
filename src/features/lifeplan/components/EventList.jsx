@@ -152,7 +152,12 @@ export default function EventList({
                     <span className="lp-event-preview-name">{ev.name}</span>
                     <span className="lp-event-preview-age">{formatAgeLabel(ev)}</span>
                     {child && <span className="lp-event-child-tag">👶 {child.name}</span>}
-                    {ev.inflationLinked && !ev.isIncomeOverride && (
+                    {ev.type === 'transfer' && (
+                      <span className="lp-event-transfer-tag">
+                        ⇄ {ev.transferDirection === 'cash_to_invest' ? '現金→投資' : '投資→現金'}
+                      </span>
+                    )}
+                    {ev.inflationLinked && !ev.isIncomeOverride && ev.type !== 'transfer' && (
                       <span className="lp-event-preview-tag">物価連動</span>
                     )}
                   </div>
@@ -164,6 +169,8 @@ export default function EventList({
                     className={`lp-event-amount ${
                       ev.isIncomeOverride
                         ? 'lp-text-override'
+                        : ev.type === 'transfer'
+                        ? 'lp-text-transfer'
                         : ev.type === 'income'
                         ? 'lp-text-primary'
                         : 'lp-text-expense'
@@ -171,6 +178,10 @@ export default function EventList({
                   >
                     {ev.isIncomeOverride
                       ? `年 ${formatYen(ev.amount)}円`
+                      : ev.type === 'transfer'
+                      ? `⇄ ${formatYen(ev.amount)}円${
+                          ev.frequency === 'recurring' ? '/年' : ev.frequency === 'repeat' ? '/回' : ''
+                        }`
                       : `${ev.type === 'income' ? '+' : '-'}${formatYen(ev.amount)}円${
                           ev.frequency === 'recurring' ? '/年' : ev.frequency === 'repeat' ? '/回' : ''
                         }`}

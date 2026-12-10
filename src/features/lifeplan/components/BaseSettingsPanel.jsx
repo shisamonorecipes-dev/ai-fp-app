@@ -494,6 +494,19 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                   初期値は安全側の0.0%。ネット銀行・定期預金・国債等を織り込む場合に設定できます
                 </p>
               </div>
+
+              <div className="lp-field" style={{ marginBottom: 0 }}>
+                <label htmlFor="lp-min-cash-buffer">現金の最低キープ額（生活防衛資金）</label>
+                <LpMoneyInput
+                  id="lp-min-cash-buffer"
+                  value={base.minCashBuffer || 0}
+                  onChange={(v) => onUpdateBase({ minCashBuffer: v })}
+                  unit="円"
+                />
+                <p className="lp-setting-note">
+                  初期値は0円。例：200万円と設定すると、現金が200万円を下回りそうな年に投資資産から自動で取り崩して補填します
+                </p>
+              </div>
             </div>
           </div>
 
