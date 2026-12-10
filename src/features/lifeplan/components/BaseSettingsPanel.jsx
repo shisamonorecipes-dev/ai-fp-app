@@ -459,8 +459,13 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                   unit="円"
                 />
               </div>
+            </div>
+          </div>
 
-              <div className="lp-field">
+          <div className="lp-details-group">
+            <div className="lp-sub-label">現金・預貯金の設定</div>
+            <div className="lp-details-grid">
+              <div className="lp-field" style={{ marginBottom: 0 }}>
                 <div className="lp-setting-top" style={{ marginBottom: '4px' }}>
                   <label htmlFor="lp-cash-rate" style={{ marginBottom: 0 }}>
                     現金・預貯金の想定金利（税引後目安）
@@ -493,6 +498,7 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
           </div>
 
           <div className="lp-details-group">
+            <div className="lp-sub-label">配偶者の設定</div>
             <label className="lp-checkbox-row">
               <input
                 type="checkbox"
