@@ -84,6 +84,12 @@ function CustomChartTooltip({ active, payload }) {
           <span>+{formatYen(row.investmentReturn)} 円</span>
         </div>
       )}
+      {row.cashInterest > 0 && (
+        <div className="lp-tooltip-row">
+          <span style={{ color: '#80DEEA' }}>預金利息（現金分）</span>
+          <span>+{formatYen(row.cashInterest)} 円</span>
+        </div>
+      )}
 
       {row.events && row.events.length > 0 && (
         <>
@@ -324,7 +330,7 @@ export default function AssetChart({
       </div>
 
       <p className="lp-note-text">
-        ※投資資産のみに利回りがかかり、現金が不足する年は投資資産から自動取り崩しされます。年金・退職金は概算目安です。
+        ※投資資産には投資利回り、現金には詳細条件の預金金利（初期値0%）が適用されます。現金が不足する年は投資資産から自動取り崩しされます。
       </p>
     </div>
   )

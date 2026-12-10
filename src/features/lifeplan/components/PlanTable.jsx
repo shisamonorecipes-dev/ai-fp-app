@@ -19,6 +19,10 @@ export default function PlanTable({ base, childrenList, rows }) {
     () => (rows || []).some((r) => r.endInvestment > 0 || r.investmentReturn > 0),
     [rows]
   )
+  const hasAnyReturn = useMemo(
+    () => (rows || []).some((r) => r.investmentReturn > 0 || r.cashInterest > 0),
+    [rows]
+  )
 
   const fmt = unit === 'man' ? formatMan : formatYen
 
@@ -94,7 +98,7 @@ export default function PlanTable({ base, childrenList, rows }) {
               <th className="lp-num-col">年間収入</th>
               <th className="lp-num-col">年間支出</th>
               <th className="lp-num-col">年間収支</th>
-              {hasInvestment && <th className="lp-num-col">運用益</th>}
+              {hasAnyReturn && <th className="lp-num-col">運用益・利息</th>}
               {hasInvestment && <th className="lp-num-col">投資残高</th>}
               <th className="lp-num-col">年末総資産</th>
             </tr>
@@ -172,9 +176,11 @@ export default function PlanTable({ base, childrenList, rows }) {
                     {row.annualBalance >= 0 ? '+' : ''}
                     {fmt(row.annualBalance)}
                   </td>
-                  {hasInvestment && (
+                  {hasAnyReturn && (
                     <td className="lp-num-col lp-muted">
-                      {row.investmentReturn > 0 ? `+${fmt(row.investmentReturn)}` : '—'}
+                      {(row.investmentReturn || 0) + (row.cashInterest || 0) > 0
+                        ? `+${fmt((row.investmentReturn || 0) + (row.cashInterest || 0))}`
+                        : '—'}
                     </td>
                   )}
                   {hasInvestment && (

@@ -105,6 +105,7 @@ export function calculateLifePlan(plan, options = {}) {
   } = resolveInitialAssets(base)
 
   const investmentReturnRate = Number(base.investmentReturnRate) || 0
+  const cashInterestRate = Math.max(0, Number(base.cashInterestRate) || 0)
   const salaryGrowthRate = Number(base.salaryGrowthRate) || 0
   const inflationRate = Number(base.inflationRate) || 0
   // 物価反映期間（初期値20年、0なら全期間）
@@ -256,11 +257,13 @@ export function calculateLifePlan(plan, options = {}) {
     const totalExpense = baseExpense + eventExpense
     const annualBalance = totalIncome - totalExpense
 
-    // 投資資産のみに複利利回りを適用
+    // 投資資産に投資利回り、現金に預金金利（初期値0%）を複利適用
     const investmentReturn =
       prevInvestment > 0 ? Math.round(prevInvestment * (investmentReturnRate / 100)) : 0
+    const cashInterest =
+      prevCash > 0 ? Math.round(prevCash * (cashInterestRate / 100)) : 0
     let endInvestment = prevInvestment + investmentReturn
-    let endCash = prevCash + annualBalance
+    let endCash = prevCash + cashInterest + annualBalance
 
     // 現役期間中の毎月の積立投資（現金がプラスの範囲で移管）
     let investmentContribution = 0
@@ -304,6 +307,7 @@ export function calculateLifePlan(plan, options = {}) {
       totalExpense,
       annualBalance,
       investmentReturn,
+      cashInterest,
       investmentContribution,
       investmentWithdrawal,
       endCash,

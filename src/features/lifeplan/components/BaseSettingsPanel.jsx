@@ -35,6 +35,7 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
 
   const clampSlider = (val, min, max) => Math.max(min, Math.min(max, Number(val) || 0))
   const { cashAssets, investmentAssets, monthlyInvestment } = resolveInitialAssets(base)
+  const cashInterestRate = Math.max(0, Number(base.cashInterestRate) || 0)
   const isFreelance = base.employmentType === 'freelance'
   const inflationCapYears = base.inflationCapYears === undefined ? 20 : Number(base.inflationCapYears)
 
@@ -145,10 +146,12 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
           />
         </div>
 
-        {/* 現在の現金・預貯金（利回り0%） */}
+        {/* 現在の現金・預貯金 */}
         <div className="lp-setting-box">
           <div className="lp-setting-top">
-            <label htmlFor="lp-set-cash">現在の現金・預貯金（利回り0%）</label>
+            <label htmlFor="lp-set-cash">
+              現在の現金・預貯金（金利 {cashInterestRate.toFixed(1)}%）
+            </label>
             <div className="lp-setting-input-sm">
               <LpMoneyInput
                 id="lp-set-cash"
@@ -455,6 +458,36 @@ export default function BaseSettingsPanel({ base, onUpdateBase }) {
                   onChange={(v) => onUpdateBase({ retirementBonus: v })}
                   unit="円"
                 />
+              </div>
+
+              <div className="lp-field">
+                <div className="lp-setting-top" style={{ marginBottom: '4px' }}>
+                  <label htmlFor="lp-cash-rate" style={{ marginBottom: 0 }}>
+                    現金・預貯金の想定金利（税引後目安）
+                  </label>
+                  <span className="lp-rate-value" style={{ fontSize: '0.9rem' }}>
+                    年 {cashInterestRate.toFixed(1)}%
+                  </span>
+                </div>
+                <input
+                  id="lp-cash-rate"
+                  type="range"
+                  className="lp-range"
+                  min={0}
+                  max={2}
+                  step={0.1}
+                  value={clampSlider(cashInterestRate, 0, 2)}
+                  onChange={(e) => onUpdateBase({ cashInterestRate: Number(e.target.value) })}
+                />
+                <LpRuler
+                  min={0}
+                  max={2}
+                  ticks={[0, 0.5, 1, 1.5, 2]}
+                  formatLabel={(v) => `${v}%`}
+                />
+                <p className="lp-setting-note">
+                  初期値は安全側の0.0%。ネット銀行・定期預金・国債等を織り込む場合に設定できます
+                </p>
               </div>
             </div>
           </div>

@@ -353,7 +353,7 @@ export default function SurveyWizard({ onComplete, onCancel }) {
               <div>
                 <div className="lp-fp-title">質問 5：現在の資産と、毎月の積立投資額を教えてください</div>
                 <p className="lp-fp-text">
-                  現金・預貯金（利回り0%）と、投資資産（NISA・株など）に分けて入力すると、より現実的な運用シミュレーションになります。
+                  現金・預貯金（普通預金など）と、投資資産（NISA・株など）に分けて入力すると、より現実的な運用シミュレーションになります（預金金利は作成後に詳細条件から設定できます）。
                 </p>
               </div>
             </div>
